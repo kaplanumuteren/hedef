@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hedef Takip</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f2f8;color:#201b2d}
+main{max-width:560px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
+h1{font-size:22px}h2{font-size:16px;margin:18px 0 8px}
+input,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #ccc5dc;background:#fff;color:inherit;min-width:0}
+input,select{width:100%}
+button{background:#6c4fa3;color:#fff;border:0;cursor:pointer}
+button.alt{background:#e9e4f3;color:#3d2c63}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.stack>*{margin-bottom:8px;width:100%}
+.bar{height:9px;background:#e9e4f3;border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:#6c4fa3}
+small{color:#6b6480}
+.big{font-size:30px;font-weight:700}
+.qty{width:70px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+label{font-size:12px;color:#6b6480;display:block}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1}
+.warn{background:#fff3cd;color:#664d03;padding:10px;border-radius:9px;font-size:13px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<main id="app">Yükleniyor…</main>
+<script>
+// Ana kod çalışmaz veya takılırsa kullanıcıya nedenini söyle
+setTimeout(function () {
+  var a = document.getElementById('app');
+  if (a.textContent.trim() === 'Yükleniyor…') a.textContent = 'Açılamadı. Siteyi dosyadan değil https adresinden Safari ile aç, internetini ve içerik engelleyicileri kontrol et, sonra sayfayı yenile.';
+}, 10000);
+</script>
+<noscript>JavaScript kapalı.</noscript>
+<script type="module">
+// ▼▼▼ Firebase ayarlarını buraya yapıştır ▼▼▼
+const firebaseConfig = {
+  apiKey: "AIzaSyDt1VRIQK7_Auc5dhBD8Smhclq3ckD9rHM",
+  authDomain: "kaeru-hedefim.firebaseapp.com",
+  projectId: "kaeru-hedefim",
+  storageBucket: "kaeru-hedefim.firebasestorage.app",
+  messagingSenderId: "808699590950",
+  appId: "1:808699590950:web:fdc5789bd8018d531fe9e7"
+};
+// ▲▲▲
+
+const cloud = !!firebaseConfig.apiKey;
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const tl = n => n.toLocaleString('tr-TR', {maximumFractionDigits:2}) + ' TL';
+const num = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
+const uidNew = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const now = new Date();
+let month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+let data = null, tab = 'sales', stop = null, fb = null, user = null;
+
+function defaults() {
+  const T = (id,name,goal) => ({id,name,goal});
+  const P = (name,r,gate,extra='') => ({id:uidNew(),name,rates:r,gate,extra,sold:0});
+  return {
+    targets: [T('flag','Flagship (S25 FE ve üstü)',122), T('high','Flagship High (S26 serisi)',38), T('ff8','FF8',14),
+      T('a','A Serisi',113), T('tab','Tablet',69), T('wear','Wearable',15), T('acc','Aksesuar',230)],
+    products: [
+      P('Foldable',[250,350,500],'flag','ff8'), P('Flagship High',[200,280,400],'flag','high'), P('Flagship Low',[100,140,200],'flag'),
+      P('Mass High',[30,40,60],'a'), P('Mass Low',[20,30,40],'a'),
+      P('Galaxy Tab S',[60,75,125],'tab'), P('Galaxy Tab A',[20,30,40],'tab'),
+      P('Galaxy Watch',[100,140,200],'wear'), P('Galaxy Buds',[100,140,200],'wear'),
+      P('Kılıf, Klavye, SmartTag2',[20,30,50],'acc'), P('Diğer Aksesuar',[7.5,12.5,20],'acc')
+    ]
+  };
+}
+const fresh = prev => prev
+  ? {targets: prev.targets, products: prev.products.map(p => ({...p, sold:0}))}
+  : defaults();
+
+// ---- Depolama ----
+const local = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+
+async function load() {
+  if (stop) { stop(); stop = null; }
+  data = null; render();
+  const m = month;
+  if (!cloud) {
+    let d = local.get('ht-' + m);
+    if (!d) {
+      let keys = [];
+      try { keys = Object.keys(localStorage).filter(k => k.startsWith('ht-') && k < 'ht-' + m).sort(); } catch {}
+      d = fresh(keys.length ? local.get(keys.at(-1)) : null);
+    }
+    data = d; render(); return;
+  }
+  const {doc, collection, getDocs, onSnapshot} = fb.fs;
+  stop = onSnapshot(doc(fb.db,'users',user.uid,'months',m), {includeMetadataChanges:true}, async snap => {
+    if (snap.exists()) {
+      if (snap.metadata.hasPendingWrites && data) return;
+      const next = snap.data();
+      if (JSON.stringify(next) !== JSON.stringify(data)) { data = next; render(); }
+    } else if (!snap.metadata.fromCache && !data) {
+      try {
+        const all = await getDocs(collection(fb.db,'users',user.uid,'months'));
+        const prev = all.docs.filter(d => d.id < m).sort((a,b) => a.id.localeCompare(b.id)).at(-1);
+        if (m === month && !data) { data = fresh(prev?.data()); render(); }
+      } catch (e) { alert('Veri okunamadı: ' + e.code); }
+    }
+  }, e => alert('Veri okunamadı: ' + e.code));
+}
+
+function save() {
+  if (cloud) {
+    fb.fs.setDoc(fb.fs.doc(fb.db,'users',user.uid,'months',month), structuredClone(data))
+      .catch(e => alert('Kaydedilemedi: ' + e.code));
+  } else local.set('ht-' + month, data);
+  render();
+}
+
+// ---- Hesap ----
+const soldFor = id => data.products.filter(p => p.gate === id || p.extra === id).reduce((s,p) => s + p.sold, 0);
+const ratio = t => t && t.goal > 0 ? soldFor(t.id) / t.goal : 0;
+const tier = r => r >= 1 ? 2 : r >= .85 ? 1 : r >= .7 ? 0 : -1;
+const gateOf = p => data.targets.find(t => t.id === p.gate);
+const earn = p => { const i = tier(ratio(gateOf(p))); return i < 0 ? 0 : p.sold * p.rates[i]; };
+
+// ---- Tahmin ----
+const optional = t => t.optional ?? (t.id === 'high' || t.id === 'ff8');
+function pace() {
+  const [y,m] = month.split('-').map(Number), today = new Date();
+  const days = new Date(y, m, 0).getDate();
+  const diff = (today.getFullYear() - y) * 12 + today.getMonth() + 1 - m;
+  const passed = diff > 0 ? days : diff < 0 ? 0 : today.getDate();
+  return {days, passed, factor: passed ? days / passed : 0};
+}
+// Ay sonu: satış hızı aynı kalırsa
+const projected = f => data.products.reduce((s,p) => {
+  const i = tier(ratio(gateOf(p)) * f); return i < 0 ? s : s + p.sold * f * p.rates[i];
+}, 0);
+// Şu ana kadar satılanlar, ilgili barem tutarsa
+const soldValue = i => data.products.reduce((s,p) => s + p.sold * p.rates[i], 0);
+// Her ana hedef %100 olursa (ürün dağılımı şimdiki gibi kalırsa)
+const atGoal = () => data.products.reduce((s,p) => {
+  const t = gateOf(p), n = soldFor(t.id);
+  return s + (n ? p.sold * Math.max(1, t.goal / n) * p.rates[2] : 0);
+}, 0);
+const line = (a,b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+
+function summary() {
+  const {days, passed, factor} = pace();
+  const empty = data.targets.filter(t => !optional(t) && !soldFor(t.id) && data.products.some(p => p.gate === t.id));
+  return `<div class="card"><small>Şu an hak edilen prim</small><div class="big" id="now">${tl(earn_total())}</div>
+    <small>${passed}. gün / ${days} gün</small></div>
+  <div class="card"><small>Ay sonu tahmini kazanç</small><div class="big" id="eom">${passed ? tl(Math.round(projected(factor))) : '—'}</div>
+    <small>Günlük satış hızın aynı kalırsa.${passed && passed < 7 ? ' Ayın başında olduğun için tahmin çok oynayabilir.' : ''}</small></div>
+  <div class="card"><b>Şu ana kadar sattıklarının değeri</b>
+    ${line('%70 olursa', tl(soldValue(0)))}${line('%85 olursa', tl(soldValue(1)))}${line('%100 olursa', tl(soldValue(2)))}</div>
+  <div class="card"><b>Hedefleri tamamlarsan (tahmini)</b><div class="big" id="goal">${tl(Math.round(atGoal()))}</div>
+    <small>Ürün dağılımın şimdiki gibi kalırsa.${empty.length ? ' Henüz satış olmadığı için dahil değil: ' + empty.map(t => esc(t.name)).join(', ') : ''}</small></div>`;
+}
+const earn_total = () => data.products.reduce((s,p) => s + earn(p), 0);
+
+// ---- Ekranlar ----
+function render() {
+  if (cloud && !user) return;
+  if (!data) { app.innerHTML = 'Yükleniyor…'; return; }
+  let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> Firebase ayarı girilmediği için şifre yok ve veriler yalnızca bu cihazda.</div>';
+  h += `<div class="row"><h1>Hedef Takip</h1>${cloud ? '<button class="alt" data-act="out">Çıkış</button>' : ''}</div>
+  <input type="month" id="month" value="${month}">
+  <nav style="margin-top:12px">${[['sales','Satış'],['sum','Kazanç'],['goals','Hedefler'],['items','Ürünler']].map(([k,n]) => `<button class="${tab===k?'':'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
+
+  if (tab === 'sum') h += summary();
+  if (tab === 'sales') {
+    h += `<div class="card"><small>Şu an hak edilen / ay sonu tahmini</small><div class="big">${tl(earn_total())}</div><small>Ay sonu: ${pace().passed ? tl(Math.round(projected(pace().factor))) : '—'}</small></div>`;
+    h += data.targets.map(t => {
+      const s = soldFor(t.id), r = ratio(t), {passed, factor} = pace(), opt = optional(t);
+      const nextAt = [.7,.85,1].find(x => r < x);
+      const note = !t.goal ? 'Hedef girilmedi' : opt ? (r >= 1 ? 'Tamamlandı ✓' : `Olursa iyi olur · ${t.goal - s} adet kaldı`)
+        : nextAt ? `%${Math.round(nextAt*100)} için ${Math.ceil(nextAt*t.goal - 1e-9) - s} adet kaldı` : 'Hedef tamamlandı ✓';
+      const guess = passed && t.goal ? `<br><small>Ay sonu tahmini: ${Math.round(s*factor)} adet · %${Math.floor(r*factor*100)}</small>` : '';
+      return `<div class="card"><div class="row"><b>${esc(t.name)}${opt ? ' <small>(opsiyonel)</small>' : ''}</b><span>${s} / ${t.goal}</span></div>
+      <div class="bar"><i style="width:${Math.min(100,r*100)}%"></i></div><small>%${Math.floor(r*100)} · ${note}</small>${guess}</div>`;
+    }).join('') + '<h2>Satış adetleri</h2>' + data.products.map((p,i) => `<div class="card row">
+      <div><b>${esc(p.name)}</b><br><small>${tl(earn(p))}</small></div>
+      <div class="row"><button class="alt" data-step="-1" data-i="${i}">−</button>
+      <input class="qty" inputmode="numeric" data-sold="${i}" value="${p.sold}">
+      <button data-step="1" data-i="${i}">+</button></div></div>`).join('');
+  }
+  if (tab === 'goals') {
+    h += data.targets.map((t,i) => `<div class="card"><label>Hedef adı</label><input data-t="${i}" data-f="name" value="${esc(t.name)}">
+      <label>Hedef adet</label><input inputmode="numeric" data-t="${i}" data-f="goal" value="${t.goal}">
+      <label><input type="checkbox" style="width:auto" data-t="${i}" data-f="optional" ${optional(t)?'checked':''}> Opsiyonel (olursa iyi olur)</label>
+      <p><button class="alt" data-delt="${i}">Sil</button></p></div>`).join('') + '<button data-act="addt">+ Hedef ekle</button>';
+  }
+  if (tab === 'items') {
+    const opts = (sel, empty) => (empty ? '<option value="">Yok</option>' : '') +
+      data.targets.map(t => `<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+    h += data.products.map((p,i) => `<div class="card"><label>Ürün / segment</label><input data-p="${i}" data-f="name" value="${esc(p.name)}">
+      <div class="grid">${['%70','%85','%100'].map((n,j) => `<div><label>${n} TL/adet</label><input inputmode="decimal" data-p="${i}" data-r="${j}" value="${p.rates[j]}"></div>`).join('')}</div>
+      <label>Primi belirleyen hedef</label><select data-p="${i}" data-f="gate">${opts(p.gate)}</select>
+      <label>Ayrıca sayıldığı hedef</label><select data-p="${i}" data-f="extra">${opts(p.extra,true)}</select>
+      <p><button class="alt" data-delp="${i}">Sil</button></p></div>`).join('') + '<button data-act="addp">+ Ürün ekle</button>';
+  }
+  app.innerHTML = h;
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.act === 'out') return fb.auth.signOut(fb.a);
+  if (!data) return;
+  if (d.tab) { tab = d.tab; return render(); }
+  if (d.step) { const p = data.products[d.i]; p.sold = Math.max(0, p.sold + Number(d.step)); return save(); }
+  if (d.act === 'addt') { data.targets.push({id:uidNew(), name:'Yeni hedef', goal:0}); return save(); }
+  if (d.act === 'addp') {
+    if (!data.targets.length) return alert('Önce bir hedef ekle.');
+    data.products.push({id:uidNew(), name:'Yeni ürün', rates:[0,0,0], gate:data.targets[0].id, extra:'', sold:0}); return save();
+  }
+  if (d.delp && confirm('Ürün silinsin mi?')) { data.products.splice(d.delp,1); save(); }
+  if (d.delt) {
+    const id = data.targets[d.delt].id;
+    if (data.products.some(p => p.gate === id)) return alert('Bu hedefe bağlı ürünler var. Önce onları başka hedefe bağla.');
+    if (confirm('Hedef silinsin mi?')) { data.targets.splice(d.delt,1); data.products.forEach(p => { if (p.extra === id) p.extra = ''; }); save(); }
+  }
+});
+
+app.addEventListener('change', e => {
+  const el = e.target, d = el.dataset;
+  if (el.id === 'month') { if (el.value) { month = el.value; load(); } return; }
+  if (!data) return;
+  if (d.sold) data.products[d.sold].sold = Math.floor(num(el.value));
+  else if (d.t) data.targets[d.t][d.f] = d.f === 'goal' ? Math.floor(num(el.value)) : d.f === 'optional' ? el.checked : el.value;
+  else if (d.p && d.r) data.products[d.p].rates[d.r] = num(el.value);
+  else if (d.p) data.products[d.p][d.f] = el.value;
+  else return;
+  // Dokunma olayı kaybolmasın diye çizimi kısa süre ertele
+  setTimeout(save, 150);
+});
+
+function loginScreen() {
+  app.innerHTML = `<h1>Hedef Takip</h1><form class="card stack" id="f">
+    <input type="email" name="email" placeholder="E-posta" autocomplete="email" required>
+    <input type="password" name="pass" placeholder="Şifre (en az 6 karakter)" minlength="6" required>
+    <button name="login">Giriş yap</button>
+    <button class="alt" name="signup">Kayıt ol</button>
+    <button class="alt" type="button" id="reset">Şifremi unuttum</button>
+    <small id="msg"></small></form>`;
+  const f = document.getElementById('f'), msg = document.getElementById('msg');
+  const fail = e => msg.textContent = ({
+    'auth/email-already-in-use':'Bu e-posta zaten kayıtlı.',
+    'auth/invalid-credential':'E-posta veya şifre hatalı.',
+    'auth/weak-password':'Şifre çok zayıf.',
+    'auth/invalid-email':'Geçersiz e-posta.'
+  })[e.code] || 'Hata: ' + e.code;
+  f.onsubmit = e => {
+    e.preventDefault();
+    const fn = e.submitter?.name === 'signup' ? fb.auth.createUserWithEmailAndPassword : fb.auth.signInWithEmailAndPassword;
+    fn(fb.a, f.elements.email.value, f.elements.pass.value).catch(fail);
+  };
+  document.getElementById('reset').onclick = () => {
+    if (!f.elements.email.value) return msg.textContent = 'Önce e-postanı yaz.';
+    fb.auth.sendPasswordResetEmail(fb.a, f.elements.email.value)
+      .then(() => msg.textContent = 'Kayıtlıysa sıfırlama bağlantısı gönderildi.').catch(fail);
+  };
+}
+
+if (!cloud) load();
+else {
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/13.4.0/';
+    const [core, auth, fs] = await Promise.all(['app','auth','firestore'].map(n => import(`${base}firebase-${n}.js`)));
+    const fa = core.initializeApp(firebaseConfig);
+    fb = {auth, fs, a: auth.getAuth(fa), db: fs.getFirestore(fa)};
+    auth.onAuthStateChanged(fb.a, u => {
+      user = u;
+      if (u) load();
+      else { if (stop) { stop(); stop = null; } data = null; loginScreen(); }
+    });
+  } catch { app.textContent = 'Bağlantı kurulamadı. İnterneti ve Firebase ayarlarını kontrol et.'; }
+}
+</script>
+</body>
+</html>
