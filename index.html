@@ -63,8 +63,8 @@ function defaults() {
   const T = (id,name,goal) => ({id,name,goal});
   const P = (name,r,gate,extra='') => ({id:uidNew(),name,rates:r,gate,extra,sold:0});
   return {
-    targets: [T('flag','Flagship (S25 FE ve üstü)',122), T('high','Flagship High (S26 serisi)',38), T('ff8','FF8',14),
-      T('a','A Serisi',113), T('tab','Tablet',69), T('wear','Wearable',15), T('acc','Aksesuar',230)],
+    targets: [T('flag','Flagship (S25 FE ve üstü)',1), T('high','Flagship High (S26 serisi)',1), T('ff8','FF8',1),
+      T('a','A Serisi',1), T('tab','Tablet',1), T('wear','Wearable',1), T('acc','Aksesuar',1)],
     products: [
       P('Foldable',[250,350,500],'flag','ff8'), P('Flagship High',[200,280,400],'flag','high'), P('Flagship Low',[100,140,200],'flag'),
       P('Mass High',[30,40,60],'a'), P('Mass Low',[20,30,40],'a'),
