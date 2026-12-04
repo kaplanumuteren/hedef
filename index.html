@@ -2,38 +2,68 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hedef Takip</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#f4f2f8;color:#201b2d}
-main{max-width:560px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
-h1{font-size:22px}h2{font-size:16px;margin:18px 0 8px}
-input,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #ccc5dc;background:#fff;color:inherit;min-width:0}
+:root{--bg:#f6f5fb;--card:#fff;--text:#1b1730;--muted:#6f6a85;--line:#e8e5f2;--soft:#efecf9;--accent:#6d4aff;--accent2:#9b5cf6;--on-soft:#46329e;--shadow:0 1px 2px #1b17300a,0 8px 24px #1b17300d;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0d18;--card:#1a1727;--text:#f1eff9;--muted:#9d98b5;--line:#2b2740;--soft:#262238;--on-soft:#cfc4ff;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+h1{font-size:26px;letter-spacing:-.02em;margin:8px 0 14px}h2{font-size:17px;margin:24px 4px 10px}
+input,select,button{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;min-width:0}
 input,select{width:100%}
-button{background:#6c4fa3;color:#fff;border:0;cursor:pointer}
-button.alt{background:#e9e4f3;color:#3d2c63}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.stack>*{margin-bottom:8px;width:100%}
-.bar{height:9px;background:#e9e4f3;border-radius:9px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:#6c4fa3}
-small{color:#6b6480}
-.big{font-size:30px;font-weight:700}
-.qty{width:70px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-label{font-size:12px;color:#6b6480;display:block}
-nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1}
-.warn{background:#fff3cd;color:#664d03;padding:10px;border-radius:9px;font-size:13px;margin-bottom:12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;font-weight:600;cursor:pointer;touch-action:manipulation;transition:transform .1s}
+button:active{transform:scale(.95)}
+button.alt{background:var(--soft);color:var(--on-soft)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.card>.row,.card .row+.row{padding:2px 0}
+.stack>*{margin-bottom:10px;width:100%}
+.bar{height:10px;background:var(--soft);border-radius:10px;overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.bar.done i{background:linear-gradient(90deg,#0fa968,#34d399)}
+small{color:var(--muted)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:2px 0}
+.hero{background:linear-gradient(135deg,#5b36f0,#8b45e8);color:#fff;border:0}
+.hero small{color:#fffc}
+.qty{width:60px;text-align:center;font-weight:700}
+.step{width:44px;height:44px;padding:0;font-size:22px;flex:none}
+.card.row>div:first-child{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:flex;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 30px #0003}
+nav button{flex:1;padding:10px 4px;font-size:13px}
+nav button.alt{background:transparent;color:var(--muted)}
+#month{margin-bottom:12px}
+.warn{background:#fff3cd;color:#664d03;padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:12px}
+.splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.logo{width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:flex-end;justify-content:center;gap:7px;padding:18px;animation:float 1.6s ease-in-out infinite}
+.logo i{width:10px;border-radius:5px;background:#fff}
+.logo i:nth-child(1){height:40%}.logo i:nth-child(2){height:68%}.logo i:nth-child(3){height:100%}
+.splash b{font-size:22px}
+.loader{width:140px;height:5px;border-radius:5px;background:var(--soft);overflow:hidden}
+.loader:after{content:"";display:block;width:40%;height:100%;border-radius:5px;background:var(--accent);animation:slide 1.1s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.logo,.loader:after{animation:none}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;margin:0;padding:12px;overflow-wrap:anywhere}
+.tile.on{border-color:var(--accent)}
+.tile b{font-size:14px;line-height:1.3}
+.counter{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:10px}
+.counter .step{width:40px;height:42px}
+.counter .qty{flex:1;width:0;padding:8px 0;border:0;background:transparent;font-size:22px}
 </style>
 </head>
 <body>
-<main id="app">Yükleniyor…</main>
+<main id="app"><div class="splash" id="splash" role="status" aria-label="Yükleniyor"><div class="logo"><i></i><i></i><i></i></div><b>Hedef Takip</b><div class="loader"></div></div></main>
 <script>
 // Ana kod çalışmaz veya takılırsa kullanıcıya nedenini söyle
 setTimeout(function () {
   var a = document.getElementById('app');
-  if (a.textContent.trim() === 'Yükleniyor…') a.textContent = 'Açılamadı. Siteyi dosyadan değil https adresinden Safari ile aç, internetini ve içerik engelleyicileri kontrol et, sonra sayfayı yenile.';
+  if (document.getElementById('splash')) a.textContent = 'Açılamadı. Siteyi dosyadan değil https adresinden Safari ile aç, internetini ve içerik engelleyicileri kontrol et, sonra sayfayı yenile.';
 }, 10000);
 </script>
 <noscript>JavaScript kapalı.</noscript>
@@ -51,6 +81,7 @@ const firebaseConfig = {
 
 const cloud = !!firebaseConfig.apiKey;
 const app = document.getElementById('app');
+const splash = app.innerHTML;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tl = n => n.toLocaleString('tr-TR', {maximumFractionDigits:2}) + ' TL';
 const num = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
@@ -153,7 +184,7 @@ const line = (a,b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
 function summary() {
   const {days, passed, factor} = pace();
   const empty = data.targets.filter(t => !optional(t) && !soldFor(t.id) && data.products.some(p => p.gate === t.id));
-  return `<div class="card"><small>Şu an hak edilen prim</small><div class="big" id="now">${tl(earn_total())}</div>
+  return `<div class="card hero"><small>Şu an hak edilen prim</small><div class="big" id="now">${tl(earn_total())}</div>
     <small>${passed}. gün / ${days} gün</small></div>
   <div class="card"><small>Ay sonu tahmini kazanç</small><div class="big" id="eom">${passed ? tl(Math.round(projected(factor))) : '—'}</div>
     <small>Günlük satış hızın aynı kalırsa.${passed && passed < 7 ? ' Ayın başında olduğun için tahmin çok oynayabilir.' : ''}</small></div>
@@ -167,7 +198,7 @@ const earn_total = () => data.products.reduce((s,p) => s + earn(p), 0);
 // ---- Ekranlar ----
 function render() {
   if (cloud && !user) return;
-  if (!data) { app.innerHTML = 'Yükleniyor…'; return; }
+  if (!data) { app.innerHTML = splash; return; }
   let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> Firebase ayarı girilmediği için şifre yok ve veriler yalnızca bu cihazda.</div>';
   h += `<div class="row"><h1>Hedef Takip</h1>${cloud ? '<button class="alt" data-act="out">Çıkış</button>' : ''}</div>
   <input type="month" id="month" value="${month}">
@@ -175,20 +206,21 @@ function render() {
 
   if (tab === 'sum') h += summary();
   if (tab === 'sales') {
-    h += `<div class="card"><small>Şu an hak edilen / ay sonu tahmini</small><div class="big">${tl(earn_total())}</div><small>Ay sonu: ${pace().passed ? tl(Math.round(projected(pace().factor))) : '—'}</small></div>`;
-    h += data.targets.map(t => {
+    h += `<div class="card hero"><small>Şu an hak edilen / ay sonu tahmini</small><div class="big">${tl(earn_total())}</div><small>Ay sonu: ${pace().passed ? tl(Math.round(projected(pace().factor))) : '—'}</small></div>`;
+    h += '<h2>Satış adetleri</h2><div class="tiles">' + data.products.map((p,i) => `<div class="card tile${p.sold ? ' on' : ''}">
+      <b>${esc(p.name)}</b><small>${tl(earn(p))}</small>
+      <div class="counter"><button class="alt step" aria-label="Azalt" data-step="-1" data-i="${i}">−</button>
+      <input class="qty" inputmode="numeric" aria-label="${esc(p.name)} adedi" data-sold="${i}" value="${p.sold}">
+      <button class="step" aria-label="Artır" data-step="1" data-i="${i}">+</button></div></div>`).join('') + '</div>';
+    h += '<h2>Hedef durumu</h2>' + data.targets.map(t => {
       const s = soldFor(t.id), r = ratio(t), {passed, factor} = pace(), opt = optional(t);
       const nextAt = [.7,.85,1].find(x => r < x);
       const note = !t.goal ? 'Hedef girilmedi' : opt ? (r >= 1 ? 'Tamamlandı ✓' : `Olursa iyi olur · ${t.goal - s} adet kaldı`)
         : nextAt ? `%${Math.round(nextAt*100)} için ${Math.ceil(nextAt*t.goal - 1e-9) - s} adet kaldı` : 'Hedef tamamlandı ✓';
       const guess = passed && t.goal ? `<br><small>Ay sonu tahmini: ${Math.round(s*factor)} adet · %${Math.floor(r*factor*100)}</small>` : '';
       return `<div class="card"><div class="row"><b>${esc(t.name)}${opt ? ' <small>(opsiyonel)</small>' : ''}</b><span>${s} / ${t.goal}</span></div>
-      <div class="bar"><i style="width:${Math.min(100,r*100)}%"></i></div><small>%${Math.floor(r*100)} · ${note}</small>${guess}</div>`;
-    }).join('') + '<h2>Satış adetleri</h2>' + data.products.map((p,i) => `<div class="card row">
-      <div><b>${esc(p.name)}</b><br><small>${tl(earn(p))}</small></div>
-      <div class="row"><button class="alt" data-step="-1" data-i="${i}">−</button>
-      <input class="qty" inputmode="numeric" data-sold="${i}" value="${p.sold}">
-      <button data-step="1" data-i="${i}">+</button></div></div>`).join('');
+      <div class="bar${r >= 1 ? ' done' : ''}"><i style="width:${Math.min(100,r*100)}%"></i></div><small>%${Math.floor(r*100)} · ${note}</small>${guess}</div>`;
+    }).join('');
   }
   if (tab === 'goals') {
     h += data.targets.map((t,i) => `<div class="card"><label>Hedef adı</label><input data-t="${i}" data-f="name" value="${esc(t.name)}">
