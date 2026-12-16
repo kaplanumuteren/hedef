@@ -70,12 +70,12 @@ setTimeout(function () {
 <script type="module">
 // ▼▼▼ Firebase ayarlarını buraya yapıştır ▼▼▼
 const firebaseConfig = {
-  apiKey: "AIzaSyDt1VRIQK7_Auc5dhBD8Smhclq3ckD9rHM",
-  authDomain: "kaeru-hedefim.firebaseapp.com",
-  projectId: "kaeru-hedefim",
-  storageBucket: "kaeru-hedefim.firebasestorage.app",
-  messagingSenderId: "808699590950",
-  appId: "1:808699590950:web:fdc5789bd8018d531fe9e7"
+  apiKey: "AIzaSyAYwthLIivPdxeyfmmcspXu40-KUbXx7xE",
+  authDomain: "hedef-kaeru.firebaseapp.com",
+  projectId: "hedef-kaeru",
+  storageBucket: "hedef-kaeru.firebasestorage.app",
+  messagingSenderId: "1022921284596",
+  appId: "1:1022921284596:web:dfe490c4708938744677a1"
 };
 // ▲▲▲
 
@@ -278,6 +278,7 @@ function loginScreen() {
     <input type="email" name="email" placeholder="E-posta" autocomplete="email" required>
     <input type="password" name="pass" placeholder="Şifre (en az 6 karakter)" minlength="6" required>
     <button name="login">Giriş yap</button>
+    <button class="alt" type="button" id="google">Google ile giriş yap</button>
     <button class="alt" name="signup">Kayıt ol</button>
     <button class="alt" type="button" id="reset">Şifremi unuttum</button>
     <small id="msg"></small></form>`;
@@ -286,12 +287,19 @@ function loginScreen() {
     'auth/email-already-in-use':'Bu e-posta zaten kayıtlı.',
     'auth/invalid-credential':'E-posta veya şifre hatalı.',
     'auth/weak-password':'Şifre çok zayıf.',
-    'auth/invalid-email':'Geçersiz e-posta.'
+    'auth/invalid-email':'Geçersiz e-posta.',
+    'auth/unauthorized-domain':'Bu site adresi Firebase\'de yetkili alan adlarına eklenmemiş.',
+    'auth/popup-blocked':'Açılır pencere engellendi. İzin verip tekrar dene.',
+    'auth/popup-closed-by-user':'Google penceresi kapatıldı.'
   })[e.code] || 'Hata: ' + e.code;
   f.onsubmit = e => {
     e.preventDefault();
     const fn = e.submitter?.name === 'signup' ? fb.auth.createUserWithEmailAndPassword : fb.auth.signInWithEmailAndPassword;
     fn(fb.a, f.elements.email.value, f.elements.pass.value).catch(fail);
+  };
+  document.getElementById('google').onclick = () => {
+    msg.textContent = '';
+    fb.auth.signInWithPopup(fb.a, new fb.auth.GoogleAuthProvider()).catch(fail);
   };
   document.getElementById('reset').onclick = () => {
     if (!f.elements.email.value) return msg.textContent = 'Önce e-postanı yaz.';
