@@ -4,43 +4,117 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hedef Takip</title>
+<script>
+(function () {
+  var t = 'material';
+  try { t = JSON.parse(localStorage.getItem('htset-ui')).theme; } catch (e) {}
+  if (['material', 'glass', 'clay', 'minimal'].indexOf(t) < 0) t = 'material';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
 <style>
-:root{--bg:#f6f5fb;--card:#fff;--text:#1b1730;--muted:#6f6a85;--line:#e8e5f2;--soft:#efecf9;--accent:#6d4aff;--accent2:#9b5cf6;--on-soft:#46329e;--shadow:0 1px 2px #1b17300a,0 8px 24px #1b17300d;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0d18;--card:#1a1727;--text:#f1eff9;--muted:#9d98b5;--line:#2b2740;--soft:#262238;--on-soft:#cfc4ff;--shadow:none}}
+/* ===== Temalar: Material (varsayılan), Glass, Clay, Minimal ===== */
+:root,:root[data-theme=material]{--bg:#fef7ff;--bg-img:none;--card:#f3edf7;--card-border:0;--r:24px;--rs:16px;--chip-r:10px;--shadow:none;--blur:none;
+--text:#1d1b20;--muted:#6b6573;--line:#d9d2e0;--soft:#e8def8;--on-soft:#1d192b;
+--accent:#6750a4;--accent2:#6750a4;--on-accent:#fff;--btn:#6750a4;--btn-shadow:none;--alt-shadow:none;
+--field:#fff;--field-border:1px solid #cac4d0;--field-shadow:none;
+--ok:#1b7a43;--no:#b3261e;--hero-bg:#eaddff;--hero-text:#21005d;--hero-num:#4f378b;--hero-border:0;
+--bar:#6750a4;--bar-r:10px;--nav-shadow:0 2px 12px #0002;color-scheme:light}
+@media (prefers-color-scheme:dark){:root[data-theme=material]{--bg:#141218;--card:#211f26;--text:#e6e0e9;--muted:#a39cae;--line:#49454f;--soft:#4a4458;--on-soft:#e8def8;
+--accent:#d0bcff;--accent2:#d0bcff;--on-accent:#381e72;--btn:#d0bcff;--field:#2b2930;--field-border:1px solid #49454f;
+--ok:#7fd99d;--no:#f2b8b5;--hero-bg:#4f378b;--hero-text:#eaddff;--hero-num:#fff;--bar:#d0bcff;--nav-shadow:0 2px 12px #0006;color-scheme:dark}}
+:root[data-theme=glass]{--bg:#0c0a1f;--bg-img:radial-gradient(60% 45% at 12% 8%,#5b3df5aa,transparent 70%),radial-gradient(50% 40% at 95% 22%,#19b5d4a0,transparent 70%),radial-gradient(55% 45% at 65% 100%,#e0409a80,transparent 70%);
+--card:rgba(255,255,255,.08);--card-border:1px solid rgba(255,255,255,.16);--r:24px;--rs:14px;--chip-r:999px;--shadow:0 8px 32px rgba(0,0,0,.28);--blur:blur(20px) saturate(1.5);
+--text:#f4f3ff;--muted:#a9a7c9;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.12);--on-soft:#e8e6ff;
+--accent:#9ec1ff;--accent2:#c9a8ff;--on-accent:#0c0a1f;--btn:linear-gradient(135deg,#9ec1ff,#c9a8ff);--btn-shadow:0 4px 18px rgba(158,193,255,.3);--alt-shadow:none;
+--field:rgba(255,255,255,.07);--field-border:1px solid rgba(255,255,255,.18);--field-shadow:none;
+--ok:#5ef0b0;--no:#ff8f9a;--hero-bg:linear-gradient(135deg,rgba(158,193,255,.28),rgba(201,168,255,.22));--hero-text:#fff;--hero-num:#fff;--hero-border:1px solid rgba(255,255,255,.28);
+--bar:linear-gradient(90deg,#9ec1ff,#c9a8ff);--bar-r:10px;--nav-shadow:0 8px 30px rgba(0,0,0,.4);color-scheme:dark}
+:root[data-theme=clay]{--bg:#e9e6f7;--bg-img:none;--card:#f0eefb;--card-border:0;--r:30px;--rs:20px;--chip-r:999px;
+--shadow:10px 10px 24px rgba(150,140,190,.38),-8px -8px 20px rgba(255,255,255,.95),inset 3px 3px 6px rgba(255,255,255,.9),inset -4px -4px 8px rgba(150,140,190,.12);--blur:none;
+--text:#2e2a4a;--muted:#7a759b;--line:#dcd8ee;--soft:#e4e0f6;--on-soft:#4a3fa0;
+--accent:#7b6cf0;--accent2:#b07cf2;--on-accent:#fff;--btn:linear-gradient(145deg,#8d7ff5,#6e5ee8);
+--btn-shadow:6px 6px 14px rgba(110,94,232,.38),-4px -4px 10px rgba(255,255,255,.8),inset 2px 2px 4px rgba(255,255,255,.35);
+--alt-shadow:5px 5px 12px rgba(150,140,190,.35),-4px -4px 10px rgba(255,255,255,.9);
+--field:#e9e6f7;--field-border:0;--field-shadow:inset 4px 4px 9px rgba(150,140,190,.35),inset -4px -4px 9px rgba(255,255,255,.9);
+--ok:#1f9d63;--no:#e04a5f;--hero-bg:linear-gradient(145deg,#9a8cf7,#b98af0);--hero-text:#fff;--hero-num:#fff;--hero-border:0;
+--bar:linear-gradient(90deg,#8d7ff5,#c08af3);--bar-r:12px;--nav-shadow:10px 10px 24px rgba(150,140,190,.4),-8px -8px 20px rgba(255,255,255,.9);color-scheme:light}
+:root[data-theme=minimal]{--bg:#fafafa;--bg-img:none;--card:#fff;--card-border:1px solid #e6e6e6;--r:10px;--rs:8px;--chip-r:999px;--shadow:none;--blur:none;
+--text:#111;--muted:#7a7a7a;--line:#ececec;--soft:#f2f2f2;--on-soft:#111;
+--accent:#111;--accent2:#111;--on-accent:#fff;--btn:#111;--btn-shadow:none;--alt-shadow:none;
+--field:#fff;--field-border:1px solid #dcdcdc;--field-shadow:none;
+--ok:#0a7a4a;--no:#c62828;--hero-bg:#111;--hero-text:#fff;--hero-num:#fff;--hero-border:0;
+--bar:#111;--bar-r:2px;--nav-shadow:none;color-scheme:light}
+@media (prefers-color-scheme:dark){:root[data-theme=minimal]{--bg:#0b0b0b;--card:#131313;--card-border:1px solid #262626;--text:#f2f2f2;--muted:#8a8a8a;--line:#232323;--soft:#1c1c1c;--on-soft:#f2f2f2;
+--accent:#f2f2f2;--accent2:#f2f2f2;--on-accent:#0b0b0b;--btn:#f2f2f2;--field:#131313;--field-border:1px solid #2c2c2c;
+--ok:#4ade80;--no:#ff6b6b;--hero-bg:#f2f2f2;--hero-text:#0b0b0b;--hero-num:#0b0b0b;--bar:#f2f2f2;color-scheme:dark}}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg-img);pointer-events:none}
 main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
-h1{font-size:26px;letter-spacing:-.02em;margin:8px 0 14px}h2{font-size:17px;margin:24px 4px 10px}
-input,select,button{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;min-width:0}
+.card{background:var(--card);border:var(--card-border);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+h1{font-size:26px;letter-spacing:-.02em;margin:8px 0 14px}
+input,select,button{font:inherit;font-size:16px;padding:11px 12px;border-radius:var(--rs);border:var(--field-border);background:var(--field);color:inherit;min-width:0;box-shadow:var(--field-shadow)}
 input,select{width:100%}
+input[type=checkbox]{box-shadow:none;accent-color:var(--accent)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;font-weight:600;cursor:pointer;touch-action:manipulation;transition:transform .1s}
-button:active{transform:scale(.95)}
-button.alt{background:var(--soft);color:var(--on-soft)}
+button{background:var(--btn);color:var(--on-accent);border:0;font-weight:600;cursor:pointer;touch-action:manipulation;transition:transform .1s;box-shadow:var(--btn-shadow)}
+button:active{transform:scale(.96)}
+button.alt{background:var(--soft);color:var(--on-soft);box-shadow:var(--alt-shadow)}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.card>.row,.card .row+.row{padding:2px 0}
+.card .row{padding:3px 0}
 .stack>*{margin-bottom:10px;width:100%}
-.bar{height:10px;background:var(--soft);border-radius:10px;overflow:hidden;margin:10px 0 8px}
-.bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.bar.done i{background:linear-gradient(90deg,#0fa968,#34d399)}
+.stack>small{display:block}
+.bar{height:10px;background:var(--soft);border-radius:var(--bar-r);overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;border-radius:var(--bar-r);background:var(--bar)}
+.bar.done i{background:var(--ok)}
 small{color:var(--muted)}
 .big{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:2px 0}
-.hero{background:linear-gradient(135deg,#5b36f0,#8b45e8);color:#fff;border:0}
-.hero small{color:#fffc}
-.qty{width:60px;text-align:center;font-weight:700}
-.step{width:44px;height:44px;padding:0;font-size:22px;flex:none}
-.card.row>div:first-child{min-width:0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.mid{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero{background:var(--hero-bg);color:var(--hero-text);border:var(--hero-border)}
+.hero small{color:inherit;opacity:.8}
+.hero .big,.hero .mid{color:var(--hero-num)}
 label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
-nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:flex;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 30px #0003}
-nav button{flex:1;padding:10px 4px;font-size:13px}
-nav button.alt{background:transparent;color:var(--muted)}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+label.chk input{width:auto}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));display:flex;gap:4px;padding:6px;background:var(--card);border:var(--card-border);border-radius:var(--r);box-shadow:var(--nav-shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+nav button{flex:1;padding:11px 4px;font-size:14px}
+nav button.alt{background:transparent;color:var(--muted);box-shadow:none}
 #month{margin-bottom:12px}
 .warn{background:#fff3cd;color:#664d03;padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:12px}
+.ok{color:var(--ok);font-weight:600}
+.no{color:var(--no);font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 6px 12px;margin:0 -6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chip{flex:none;padding:8px 14px;border-radius:var(--chip-r);font-size:14px;font-weight:600;background:var(--soft);color:var(--on-soft);box-shadow:var(--alt-shadow);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{background:var(--btn);color:var(--on-accent);box-shadow:var(--btn-shadow)}
+.acc{display:flex;align-items:center;gap:8px;width:100%;background:var(--card);color:var(--text);border:var(--card-border);border-radius:var(--rs);padding:14px 16px;font-weight:700;text-align:left;margin:4px 0 10px;box-shadow:var(--shadow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.acc small{margin-left:auto;font-weight:500}
+.acc i{font-style:normal;color:var(--muted)}
+.accbody{margin-bottom:12px}
+.link{background:transparent;color:var(--text);border:0;box-shadow:none;padding:6px 0;text-align:left;flex:1;display:flex;flex-direction:column;gap:2px;font-weight:400;min-width:0}
+.link b{overflow-wrap:anywhere}
+.mini{width:72px;text-align:center;flex:none;font-weight:700}
+.gh{display:block;margin:14px 4px 6px;font-weight:700}
+.rung{padding:8px 0 6px;border-top:1px solid var(--line)}
+.rung:first-of-type{margin-top:10px}
+.rung .row{padding:0}
+.rung .row span{color:var(--muted);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.tile{position:relative;display:flex;flex-direction:column;margin:0;padding:14px 12px 12px;min-height:96px;overflow-wrap:anywhere;cursor:pointer;opacity:.72;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .08s}
+.tile:active{transform:scale(.97)}
+.tile.on{opacity:1;outline:2px solid var(--accent);outline-offset:-2px}
+.tile b{font-size:14px;line-height:1.3;padding-right:30px}
+.cnt{margin-top:auto;padding-top:8px;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.minus{position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border-radius:50%;font-size:20px;background:var(--soft);color:var(--on-soft);box-shadow:var(--alt-shadow)}
+.tile:not(.on) .minus{visibility:hidden}
+#toast{display:none;position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--text);color:var(--bg);font-size:14px;box-shadow:0 8px 30px #0005;white-space:nowrap}
+#toast button{padding:7px 12px;font-size:13px;border-radius:999px}
 .splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
-.logo{width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:flex-end;justify-content:center;gap:7px;padding:18px;animation:float 1.6s ease-in-out infinite}
-.logo i{width:10px;border-radius:5px;background:#fff}
+.logo{width:76px;height:76px;border-radius:24px;background:var(--btn);display:flex;align-items:flex-end;justify-content:center;gap:7px;padding:18px;animation:float 1.6s ease-in-out infinite}
+.logo i{width:10px;border-radius:5px;background:var(--on-accent)}
 .logo i:nth-child(1){height:40%}.logo i:nth-child(2){height:68%}.logo i:nth-child(3){height:100%}
 .splash b{font-size:22px}
 .loader{width:140px;height:5px;border-radius:5px;background:var(--soft);overflow:hidden}
@@ -48,17 +122,11 @@ nav button.alt{background:transparent;color:var(--muted)}
 @keyframes float{50%{transform:translateY(-8px)}}
 @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.logo,.loader:after{animation:none}}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.tile{display:flex;flex-direction:column;margin:0;padding:12px;overflow-wrap:anywhere}
-.tile.on{border-color:var(--accent)}
-.tile b{font-size:14px;line-height:1.3}
-.counter{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:10px}
-.counter .step{width:40px;height:42px}
-.counter .qty{flex:1;width:0;padding:8px 0;border:0;background:transparent;font-size:22px}
 </style>
 </head>
 <body>
 <main id="app"><div class="splash" id="splash" role="status" aria-label="Yükleniyor"><div class="logo"><i></i><i></i><i></i></div><b>Hedef Takip</b><div class="loader"></div></div></main>
+<div id="toast" role="status"></div>
 <script>
 // Ana kod çalışmaz veya takılırsa kullanıcıya nedenini söyle
 setTimeout(function () {
@@ -68,7 +136,7 @@ setTimeout(function () {
 </script>
 <noscript>JavaScript kapalı.</noscript>
 <script type="module">
-// ▼▼▼ Firebase ayarlarını buraya yapıştır ▼▼▼
+// ▼▼▼ Firebase ayarları ▼▼▼
 const firebaseConfig = {
   apiKey: "AIzaSyAYwthLIivPdxeyfmmcspXu40-KUbXx7xE",
   authDomain: "hedef-kaeru.firebaseapp.com",
@@ -84,46 +152,51 @@ const app = document.getElementById('app');
 const splash = app.innerHTML;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tl = n => n.toLocaleString('tr-TR', {maximumFractionDigits:2}) + ' TL';
+const n1 = n => n.toLocaleString('tr-TR', {maximumFractionDigits:1});
 const num = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
 const uidNew = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const now = new Date();
 let month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-let data = null, tab = 'sales', stop = null, fb = null, user = null;
 
-function defaults() {
-  const T = (id,name,goal) => ({id,name,goal});
-  const P = (name,r,gate,extra='') => ({id:uidNew(),name,rates:r,gate,extra,sold:0});
-  return {
-    targets: [T('flag','Flagship (S25 FE ve üstü)',1), T('high','Flagship High (S26 serisi)',1), T('ff8','FF8',1),
-      T('a','A Serisi',1), T('tab','Tablet',1), T('wear','Wearable',1), T('acc','Aksesuar',1)],
-    products: [
-      P('Foldable',[250,350,500],'flag','ff8'), P('Flagship High',[200,280,400],'flag','high'), P('Flagship Low',[100,140,200],'flag'),
-      P('Mass High',[30,40,60],'a'), P('Mass Low',[20,30,40],'a'),
-      P('Galaxy Tab S',[60,75,125],'tab'), P('Galaxy Tab A',[20,30,40],'tab'),
-      P('Galaxy Watch',[100,140,200],'wear'), P('Galaxy Buds',[100,140,200],'wear'),
-      P('Kılıf, Klavye, SmartTag2',[20,30,50],'acc'), P('Diğer Aksesuar',[7.5,12.5,20],'acc')
-    ]
-  };
-}
-const fresh = prev => prev
-  ? {targets: prev.targets, products: prev.products.map(p => ({...p, sold:0}))}
-  : defaults();
-
-// ---- Depolama ----
+// ---- Depolama yardımcıları ----
 const local = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
 
+// Cihaza özel tercihler (veritabanına yazılmaz)
+const ui0 = local.get('htset-ui') || {};
+const THEMES = [['material','Material'],['glass','Glass'],['clay','Clay'],['minimal','Minimal']];
+const ui = {theme:'material', cat:'all', tf:[], bf:'next', ...ui0, sc:{lo:75, hi:125, ...(ui0.sc || {})}};
+if (!THEMES.some(([k]) => k === ui.theme)) ui.theme = 'material';
+const saveUi = () => local.set('htset-ui', ui);
+const applyTheme = () => { document.documentElement.dataset.theme = ui.theme; };
+applyTheme();
+
+let data = null, prevData = undefined, tab = 'sales', stop = null, fb = null, user = null;
+const openD = {};
+let last = null;
+
+const BAR = [.7, .85, 1];
+const NAMES = ['%70', '%85', '%100'];
+const WD = [[1,'Pzt'],[2,'Sal'],[3,'Çar'],[4,'Per'],[5,'Cum'],[6,'Cmt'],[0,'Paz']];
+
+// Yeni kullanıcı: tertemiz, hedef ve ürün yok
+const defaults = () => ({targets: [], products: [], off: {wd: [], dates: []}});
+const fresh = prev => prev
+  ? {targets: prev.targets || [], products: (prev.products || []).map(p => ({...p, sold:0})), off: {wd: prev.off?.wd || [], dates: []}}
+  : defaults();
+
 async function load() {
   if (stop) { stop(); stop = null; }
-  data = null; render();
+  data = null; prevData = undefined; last = null; render();
   const m = month;
+  loadPrev(m);
   if (!cloud) {
     let d = local.get('ht-' + m);
     if (!d) {
       let keys = [];
-      try { keys = Object.keys(localStorage).filter(k => k.startsWith('ht-') && k < 'ht-' + m).sort(); } catch {}
+      try { keys = Object.keys(localStorage).filter(k => /^ht-\d{4}-\d{2}$/.test(k) && k < 'ht-' + m).sort(); } catch {}
       d = fresh(keys.length ? local.get(keys.at(-1)) : null);
     }
     data = d; render(); return;
@@ -144,6 +217,22 @@ async function load() {
   }, e => alert('Veri okunamadı: ' + e.code));
 }
 
+// Geçen takvim ayının verisi (kıyas için)
+async function loadPrev(m) {
+  const [y, mm] = m.split('-').map(Number);
+  const d = new Date(y, mm - 2, 1);
+  const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  let res = null;
+  try {
+    if (!cloud) res = local.get('ht-' + key);
+    else {
+      const s = await fb.fs.getDoc(fb.fs.doc(fb.db,'users',user.uid,'months',key));
+      res = s.exists() ? s.data() : null;
+    }
+  } catch {}
+  if (m === month) { prevData = res; if (tab === 'ana' && data) render(); }
+}
+
 function save() {
   if (cloud) {
     fb.fs.setDoc(fb.fs.doc(fb.db,'users',user.uid,'months',month), structuredClone(data))
@@ -152,120 +241,400 @@ function save() {
   render();
 }
 
-// ---- Hesap ----
-const soldFor = id => data.products.filter(p => p.gate === id || p.extra === id).reduce((s,p) => s + p.sold, 0);
-const ratio = t => t && t.goal > 0 ? soldFor(t.id) / t.goal : 0;
+// ---- Hesap (d = bir ayın verisi) ----
+const soldFor = (d,id) => d.products.filter(p => p.gate === id || p.extra === id).reduce((s,p) => s + p.sold, 0);
+const ratio = (d,t) => t && t.goal > 0 ? soldFor(d,t.id) / t.goal : 0;
 const tier = r => r >= 1 ? 2 : r >= .85 ? 1 : r >= .7 ? 0 : -1;
-const gateOf = p => data.targets.find(t => t.id === p.gate);
-const earn = p => { const i = tier(ratio(gateOf(p))); return i < 0 ? 0 : p.sold * p.rates[i]; };
-
-// ---- Tahmin ----
+const gateOf = (d,p) => d.targets.find(t => t.id === p.gate);
+const earn = (d,p) => { const i = tier(ratio(d, gateOf(d,p))); return i < 0 ? 0 : p.sold * p.rates[i]; };
+const earnTotal = d => d.products.reduce((s,p) => s + earn(d,p), 0);
+const unitsTotal = d => d.products.reduce((s,p) => s + p.sold, 0);
 const optional = t => t.optional ?? (t.id === 'high' || t.id === 'ff8');
+const hidden = t => !!t.hidden;
+
+// Çalışma günlerine göre tempo
 function pace() {
   const [y,m] = month.split('-').map(Number), today = new Date();
   const days = new Date(y, m, 0).getDate();
   const diff = (today.getFullYear() - y) * 12 + today.getMonth() + 1 - m;
   const passed = diff > 0 ? days : diff < 0 ? 0 : today.getDate();
-  return {days, passed, factor: passed ? days / passed : 0};
+  const off = data?.off || {};
+  let wp = 0, wl = 0, todayWork = false;
+  for (let d = 1; d <= days; d++) {
+    const iso = `${month}-${String(d).padStart(2,'0')}`;
+    if ((off.wd || []).includes(new Date(y, m - 1, d).getDay()) || (off.dates || []).includes(iso)) continue;
+    if (d <= passed) { wp++; if (diff === 0 && d === passed) todayWork = true; } else wl++;
+  }
+  // dl: hedef için kalan çalışma günü (bugün dahil)
+  const dl = diff > 0 ? 0 : wl + (todayWork ? 1 : 0);
+  return {days, passed, wp, wl, dl, cur: diff === 0};
 }
-// Ay sonu: satış hızı aynı kalırsa
-const projected = f => data.products.reduce((s,p) => {
-  const i = tier(ratio(gateOf(p)) * f); return i < 0 ? s : s + p.sold * f * p.rates[i];
+const mult = (P,m) => P.wp ? 1 + P.wl / P.wp * m : 0;
+const projected = (d,f) => d.products.reduce((s,p) => {
+  const i = tier(ratio(d, gateOf(d,p)) * f); return i < 0 ? s : s + p.sold * f * p.rates[i];
 }, 0);
-// Şu ana kadar satılanlar, ilgili barem tutarsa
-const soldValue = i => data.products.reduce((s,p) => s + p.sold * p.rates[i], 0);
-// Her ana hedef %100 olursa (ürün dağılımı şimdiki gibi kalırsa)
-const atGoal = () => data.products.reduce((s,p) => {
-  const t = gateOf(p), n = soldFor(t.id);
+const soldValue = (d,i) => d.products.reduce((s,p) => s + p.sold * p.rates[i], 0);
+const atGoal = d => d.products.reduce((s,p) => {
+  const t = gateOf(d,p), n = t ? soldFor(d,t.id) : 0;
   return s + (n ? p.sold * Math.max(1, t.goal / n) * p.rates[2] : 0);
 }, 0);
+// Hedef t, i. baremde "units" adette biterse o hedefin primi (dağılım aynı kalırsa)
+const tPrim = (t,i,units) => {
+  const s = soldFor(data,t.id); if (!s) return 0;
+  return data.products.filter(p => p.gate === t.id).reduce((a,p) => a + p.sold * (units / s) * p.rates[i], 0);
+};
 const line = (a,b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+const chip = (attr,label,on) => `<button class="chip${on ? ' on' : ''}" ${attr}>${label}</button>`;
+const acc = (key,title,sub,body) => `<button class="acc" data-acc="${key}"><span>${title}</span><small>${sub}</small><i>${openD[key] ? '▴' : '▾'}</i></button>${openD[key] ? `<div class="accbody">${body()}</div>` : ''}`;
 
-function summary() {
-  const {days, passed, factor} = pace();
-  const empty = data.targets.filter(t => !optional(t) && !soldFor(t.id) && data.products.some(p => p.gate === t.id));
-  return `<div class="card hero"><small>Şu an hak edilen prim</small><div class="big" id="now">${tl(earn_total())}</div>
-    <small>${passed}. gün / ${days} gün</small></div>
-  <div class="card"><small>Ay sonu tahmini kazanç</small><div class="big" id="eom">${passed ? tl(Math.round(projected(factor))) : '—'}</div>
-    <small>Günlük satış hızın aynı kalırsa.${passed && passed < 7 ? ' Ayın başında olduğun için tahmin çok oynayabilir.' : ''}</small></div>
-  <div class="card"><b>Şu ana kadar sattıklarının değeri</b>
-    ${line('%70 olursa', tl(soldValue(0)))}${line('%85 olursa', tl(soldValue(1)))}${line('%100 olursa', tl(soldValue(2)))}</div>
-  <div class="card"><b>Hedefleri tamamlarsan (tahmini)</b><div class="big" id="goal">${tl(Math.round(atGoal()))}</div>
-    <small>Ürün dağılımın şimdiki gibi kalırsa.${empty.length ? ' Henüz satış olmadığı için dahil değil: ' + empty.map(t => esc(t.name)).join(', ') : ''}</small></div>`;
+// ---- Satış ----
+function bump(delta) {
+  if (!pace().cur) return;
+  data.daily = data.daily || {};
+  const k = String(new Date().getDate());
+  data.daily[k] = Math.max(0, (data.daily[k] || 0) + delta);
 }
-const earn_total = () => data.products.reduce((s,p) => s + earn(p), 0);
+let toastT;
+function toast(msg, undo) {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-undo>Geri al</button>' : ''}`;
+  t.style.display = 'flex';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+function add(i, delta) {
+  const p = data.products[i]; if (!p) return;
+  const before = p.sold;
+  p.sold = Math.max(0, p.sold + delta);
+  const real = p.sold - before; if (!real) return;
+  bump(real); last = {i, real};
+  toast(`${p.name} ${real > 0 ? '+' : ''}${real}`, true);
+  save();
+}
+function editCount(i) {
+  const p = data.products[i]; if (!p) return;
+  const v = prompt(`${p.name} adedi`, p.sold); if (v === null) return;
+  const n = Math.floor(num(v)), real = n - p.sold; if (!real) return;
+  p.sold = n; bump(real); last = {i, real};
+  toast(`${p.name} → ${n}`, true);
+  save();
+}
 
-// ---- Ekranlar ----
+const emptyCard = () => `<div class="card"><b>Hoş geldin 👋</b><p>Henüz hedef veya ürün yok. Önce hedeflerini, sonra ürünlerini ve prim oranlarını ekle.</p><button data-act="gosettings">Ayarlara git</button></div>`;
+
+function salesView() {
+  if (!data.products.length) return emptyCard();
+  const P = pace();
+  const proj = P.wp ? projected(data, mult(P,1)) : null;
+  const todayN = P.cur ? (data.daily?.[String(new Date().getDate())] || 0) : 0;
+  let h = `<div class="card hero"><div class="row"><div><small>Hak edilen prim</small><div class="big">${tl(earnTotal(data))}</div></div>
+    <div style="text-align:right"><small>Ay sonu ~</small><div class="mid">${proj === null ? '—' : tl(Math.round(proj))}</div></div></div>
+    ${P.cur ? `<small>Bugün: ${todayN} adet · ortalama ${P.wp ? n1(unitsTotal(data) / P.wp) : '—'} adet/gün</small>` : ''}</div>`;
+  const cats = data.targets.filter(t => !hidden(t) && data.products.some(p => p.gate === t.id));
+  const cat = cats.some(t => t.id === ui.cat) ? ui.cat : 'all';
+  if (cats.length > 1) h += `<div class="chips">${chip('data-cat="all"', 'Tümü', cat === 'all')}${cats.map(t => chip(`data-cat="${t.id}"`, esc(t.name), cat === t.id)).join('')}</div>`;
+  h += '<div class="tiles">' + data.products.map((p,i) => [p,i]).filter(([p]) => cat === 'all' || p.gate === cat).map(([p,i]) =>
+    `<div class="card tile${p.sold ? ' on' : ''}" data-add="${i}"><b>${esc(p.name)}</b><div class="cnt">${p.sold}</div>
+    <button class="minus" aria-label="Azalt" data-minus="${i}">−</button></div>`).join('') + '</div>';
+  h += '<small>Kutuya dokun: +1 · kutuya uzun bas: adedi elle düzelt</small>';
+  return h;
+}
+
+// ---- Analiz ----
+function rung(t, i, P, s, projS, gated) {
+  const need = Math.ceil(BAR[i] * t.goal - 1e-9), rem = Math.max(0, need - s);
+  const prim = gated ? tPrim(t, i, Math.max(need, s)) : 0;
+  const showProj = P.wp > 0 && P.wl > 0;
+  let st;
+  if (rem === 0) st = '<span class="ok">ulaşıldı ✓</span>';
+  else if (P.dl <= 0) st = `<span class="no">${P.cur ? 'çalışma günü kalmadı' : 'ay bitti'}</span>`;
+  else st = `günde ${n1(rem / P.dl)} adet` + (showProj ? (projS >= need ? ' · <span class="ok">bu hızla tutar</span>' : ' · <span class="no">bu hızla yetmez</span>') : '');
+  return `<div class="rung"><div class="row"><b>${NAMES[i]}</b><span>${need} adet · ${rem ? rem + ' kaldı' : 'tamam'}</span><b>${prim ? tl(Math.round(prim)) : '—'}</b></div><small>${st}</small></div>`;
+}
+
+function targetCard(t, P, which) {
+  const s = soldFor(data, t.id), r = s / t.goal;
+  const projS = P.wp ? s + s / P.wp * P.wl : 0;
+  const showProj = P.wp > 0 && P.wl > 0;
+  const lbl = i => i < 0 ? 'Barem altı' : NAMES[i];
+  const head = `<div class="row"><b>${esc(t.name)}${optional(t) ? ' <small>(opsiyonel)</small>' : ''}</b><span>${s} / ${t.goal}</span></div>
+    <div class="bar${r >= 1 ? ' done' : ''}"><i style="width:${Math.min(100, r * 100)}%"></i></div>`;
+  if (optional(t)) {
+    return `<div class="card">${head}<small>${r >= 1 ? '<span class="ok">Tamamlandı ✓</span>' : `${t.goal - s} adet kaldı`}${showProj ? ` · bu hızla ay sonu ${Math.round(projS)} adet` : ''}</small></div>`;
+  }
+  const gated = data.products.some(p => p.gate === t.id);
+  const sub = `<small>Şu an: <b>${lbl(tier(r))}</b> · %${Math.floor(r * 100)}${showProj ? ` · ay sonu ~${Math.round(projS)} adet → <b>${lbl(tier(projS / t.goal))}</b>` : ''}</small>`;
+  let idx;
+  if (which === 'all') idx = [0, 1, 2];
+  else if (which === 'next') { const i = BAR.findIndex(x => r < x); idx = i < 0 ? [] : [i]; }
+  else idx = [Number(which)];
+  const body = idx.length ? idx.map(i => rung(t, i, P, s, projS, gated)).join('')
+    : '<div class="rung"><span class="ok">Tüm baremler tamam ✓</span></div>';
+  const note = gated && which === 'all' ? '<small style="display:block;margin-top:6px">Sağdaki tutar: bu hedefin primi, o baremde bitirirsen (ürün dağılımın şimdiki gibi kalırsa).</small>' : '';
+  return `<div class="card">${head}${sub}${body}${note}</div>`;
+}
+
+function forecastCard(P) {
+  const has = P.wp > 0;
+  const f = x => tl(Math.round(projected(data, mult(P, x))));
+  const when = P.cur ? `${P.dl} çalışma günü kaldı` : P.passed ? 'Ay bitti' : 'Ay başlamadı';
+  return `<div class="card hero"><small>Ay sonu tahmini</small><div class="big">${has ? f(1) : '—'}</div>
+    <small>${has && P.wl > 0 ? `Temkinli ${f(ui.sc.lo / 100)} · İyimser ${f(ui.sc.hi / 100)}` : has ? 'Ay sonu sonucu' : 'Satış girildikçe görünür'}</small><br>
+    <small>Gün ${P.passed}/${P.days} · ${when}${P.cur && has && P.wp < 7 ? ' · ayın başında tahmin çok oynar' : ''}</small></div>`;
+}
+
+function scenarioHtml(P) {
+  const empty = data.targets.filter(t => !optional(t) && !hidden(t) && !soldFor(data, t.id) && data.products.some(p => p.gate === t.id));
+  let h = '<div class="card">';
+  if (!P.wp) h += '<small>Satış girildikçe tahminler görünür.</small>';
+  else if (P.wl <= 0) h += line('Ay sonu sonuç', tl(Math.round(earnTotal(data))));
+  else h += line(`Temkinli <small>(hızın %${ui.sc.lo}'i)</small>`, tl(Math.round(projected(data, mult(P, ui.sc.lo / 100)))))
+    + line('Gerçekçi <small>(aynı hız)</small>', tl(Math.round(projected(data, mult(P, 1)))))
+    + line(`İyimser <small>(hızın %${ui.sc.hi}'i)</small>`, tl(Math.round(projected(data, mult(P, ui.sc.hi / 100)))));
+  h += line('Hepsi %100 olursa', tl(Math.round(atGoal(data))))
+    + (empty.length ? `<small style="display:block;margin-top:4px">Satış olmadığı için dahil değil: ${empty.map(t => esc(t.name)).join(', ')}</small>` : '') + '</div>';
+  h += `<div class="card"><b>Şu ana kadar sattıklarının değeri</b>${NAMES.map((n,i) => line(n + ' olursa', tl(Math.round(soldValue(data, i))))).join('')}</div>`;
+  return h;
+}
+
+function compareCard(P) {
+  if (prevData === undefined) return '<div class="card"><small>Geçen ay yükleniyor…</small></div>';
+  if (!prevData || !prevData.products) return '<div class="card"><small>Geçen ay için kayıtlı veri yok.</small></div>';
+  const pe = earnTotal(prevData), pu = unitsTotal(prevData), ce = earnTotal(data), cu = unitsTotal(data);
+  const diff = x => `<span class="${x >= 0 ? 'ok' : 'no'}">${x >= 0 ? '+' : '−'}${tl(Math.abs(Math.round(x)))}</span>`;
+  const proj = P.wp ? projected(data, mult(P,1)) : null;
+  let h = '<div class="card">' + line('Geçen ay toplam prim', tl(Math.round(pe)))
+    + line('Şu an', `${tl(Math.round(ce))} ${diff(ce - pe)}`)
+    + line('Ay sonu tahmini', proj === null ? '—' : `${tl(Math.round(proj))} ${diff(proj - pe)}`)
+    + line('Satılan adet', `${cu} <small>(geçen ay ${pu})</small>`);
+  const rows = data.targets.filter(t => !hidden(t) && !optional(t) && t.goal > 0).map(t => {
+    const pt = (prevData.targets || []).find(x => x.id === t.id);
+    if (!pt || !pt.goal) return '';
+    return line(esc(t.name), `<small>geçen ay</small> %${Math.floor(ratio(prevData, pt) * 100)} <small>→ şimdi</small> %${Math.floor(ratio(data, t) * 100)}`);
+  }).join('');
+  if (rows) h += '<small style="display:block;margin:10px 0 2px">Hedef tamamlama oranı</small>' + rows;
+  return h + '</div>';
+}
+
+function analysis() {
+  if (!data.targets.length) return emptyCard();
+  const P = pace();
+  const vis = data.targets.filter(t => !hidden(t) && t.goal > 0);
+  const main = vis.filter(t => !optional(t)), opt = vis.filter(optional);
+  const tf = ui.tf.filter(id => vis.some(t => t.id === id));
+  let h = forecastCard(P);
+  h += `<div class="chips">${chip('data-tf="all"', 'Tümü', !tf.length)}${vis.map(t => chip(`data-tf="${t.id}"`, esc(t.name), tf.includes(t.id))).join('')}</div>`;
+  h += `<div class="chips">${[['next','Sıradaki'],['0','%70'],['1','%85'],['2','%100']].map(([k,n]) => chip(`data-bf="${k}"`, n, ui.bf === k)).join('')}</div>`;
+  if (!vis.length) h += '<div class="card"><small>Gösterilecek hedef yok. Ayarlar\'dan hedef adedi gir ya da gizlenenleri aç.</small></div>';
+  else if (tf.length) {
+    const sel = vis.filter(t => tf.includes(t.id));
+    const which = sel.length === 1 && ui.bf === 'next' ? 'all' : ui.bf;
+    h += sel.map(t => targetCard(t, P, which)).join('');
+  } else {
+    h += main.length ? main.map(t => targetCard(t, P, ui.bf)).join('') : '<div class="card"><small>Opsiyonel olmayan hedef yok.</small></div>';
+    if (opt.length) h += acc('opt', 'Opsiyonel hedefler', opt.length, () => opt.map(t => targetCard(t, P, ui.bf)).join(''));
+  }
+  h += acc('sc', 'Ay sonu senaryoları', '', () => scenarioHtml(P));
+  h += acc('cmp', 'Geçen ayla kıyas', '', () => compareCard(P));
+  return h;
+}
+
+// ---- Ayarlar ----
+const targetOpts = (sel, empty) => (empty ? '<option value="">Yok</option>' : '') +
+  data.targets.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+
+function targetsSettings() {
+  if (!data.targets.length) return '<div class="card"><small>Henüz hedef yok.</small></div><button data-act="addt">+ Hedef ekle</button>';
+  return data.targets.map((t,i) => {
+    const o = openD['t-' + t.id], tags = [optional(t) ? 'opsiyonel' : '', hidden(t) ? 'gizli' : ''].filter(Boolean).join(' · ');
+    return `<div class="card"><div class="row"><button class="link" data-acc="t-${t.id}"><b>${esc(t.name)}</b><small>${tags || 'hedef adedi →'}</small></button>
+      <input class="mini" inputmode="numeric" aria-label="Hedef adet" data-t="${i}" data-f="goal" value="${t.goal}"></div>
+      ${o ? `<label>Hedef adı</label><input data-t="${i}" data-f="name" value="${esc(t.name)}">
+      <label class="chk"><input type="checkbox" data-t="${i}" data-f="optional" ${optional(t) ? 'checked' : ''}> Opsiyonel (olursa iyi olur)</label>
+      <label class="chk"><input type="checkbox" data-t="${i}" data-f="hidden" ${hidden(t) ? 'checked' : ''}> Ekranda gizle (hesapta kalır)</label>
+      <p><button class="alt" data-delt="${i}">Sil</button></p>` : ''}</div>`;
+  }).join('') + '<button data-act="addt">+ Hedef ekle</button>';
+}
+
+function productsSettings() {
+  const item = (p,i) => {
+    const key = 'p-' + (p.id || 'i' + i), o = openD[key];
+    return `<div class="card"><button class="link" data-acc="${key}"><b>${esc(p.name)}</b><small>${p.rates.map(n1).join(' / ')} TL</small></button>
+      ${o ? `<label>Ürün / segment</label><input data-p="${i}" data-f="name" value="${esc(p.name)}">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${NAMES.map((n,j) => `<div><label>${n} TL/adet</label><input inputmode="decimal" data-p="${i}" data-r="${j}" value="${p.rates[j]}"></div>`).join('')}</div>
+      <label>Primi belirleyen hedef</label><select data-p="${i}" data-f="gate">${targetOpts(p.gate)}</select>
+      <label>Ayrıca sayıldığı hedef</label><select data-p="${i}" data-f="extra">${targetOpts(p.extra, true)}</select>
+      <p><button class="alt" data-delp="${i}">Sil</button></p>` : ''}</div>`;
+  };
+  const all = data.products.map((p,i) => [p,i]);
+  let h = '';
+  data.targets.forEach(t => {
+    const ps = all.filter(([p]) => p.gate === t.id);
+    if (ps.length) h += `<small class="gh">${esc(t.name)}</small>` + ps.map(([p,i]) => item(p,i)).join('');
+  });
+  const orphan = all.filter(([p]) => !data.targets.some(t => t.id === p.gate));
+  if (orphan.length) h += '<small class="gh">Hedefi olmayan</small>' + orphan.map(([p,i]) => item(p,i)).join('');
+  if (!data.products.length) h += '<div class="card"><small>Henüz ürün yok.</small></div>';
+  return h + '<button data-act="addp">+ Ürün ekle</button>';
+}
+
+function workSettings() {
+  const off = data.off || {wd: [], dates: []}, P = pace();
+  const dates = (off.dates || []).filter(x => x.startsWith(month)).sort();
+  return `<div class="card"><small>Çalışmadığın haftalık günler</small>
+    <div class="chips wrap" style="margin-top:8px">${WD.map(([k,n]) => chip(`data-wd="${k}"`, n, (off.wd || []).includes(k))).join('')}</div>
+    <label>Bu ay izinli bir tarih ekle</label><input type="date" id="offdate" min="${month}-01" max="${month}-${String(P.days).padStart(2,'0')}">
+    ${dates.map(d => `<div class="row"><span>${d.split('-').reverse().join('.')}</span><button class="alt" data-rmdate="${d}">Kaldır</button></div>`).join('')}
+    <small style="display:block;margin-top:10px">Günlük hedef ve ay sonu tahmini sadece çalışacağın günlere göre hesaplanır. Haftalık günler sonraki aya taşınır, tarihler taşınmaz.</small></div>`;
+}
+
+const viewSettings = () => `<div class="card"><small>Tema</small>
+  <div class="chips wrap" style="margin-top:8px">${THEMES.map(([k,n]) => chip(`data-th="${k}"`, n, ui.theme === k)).join('')}</div>
+  <label>Temkinli senaryo: hızının yüzde kaçı</label><input inputmode="numeric" data-sc="lo" value="${ui.sc.lo}">
+  <label>İyimser senaryo: hızının yüzde kaçı</label><input inputmode="numeric" data-sc="hi" value="${ui.sc.hi}">
+  <small style="display:block;margin-top:8px">Material ve Minimal telefonun koyu moduna uyar. Bu tercihler sadece bu cihazda saklanır.</small></div>`;
+
+const accountSettings = () => `<div class="card"><small>Hesap</small><div>${esc(user?.email || 'Deneme modu')}</div></div>
+  <div class="card stack"><button class="alt" data-act="backup">Verilerimi yedekle (indir)</button>
+  <button class="alt" data-act="reset">Bu ayın satışlarını sıfırla</button>
+  ${cloud ? '<button class="alt" data-act="out">Çıkış yap</button>' : ''}
+  <small>Yedek, tüm aylarını tek bir dosya olarak indirir.</small></div>`;
+
+function settings() {
+  return acc('s-t', 'Hedefler', data.targets.length, targetsSettings)
+    + acc('s-p', 'Ürünler', data.products.length, productsSettings)
+    + acc('s-w', 'Çalışma günleri', '', workSettings)
+    + acc('s-v', 'Görünüm', '', viewSettings)
+    + acc('s-a', 'Hesap', '', accountSettings);
+}
+
+// ---- Çizim ----
 function render() {
   if (cloud && !user) return;
   if (!data) { app.innerHTML = splash; return; }
+  const chipScroll = [...app.querySelectorAll('.chips')].map(c => c.scrollLeft);
   let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> Firebase ayarı girilmediği için şifre yok ve veriler yalnızca bu cihazda.</div>';
-  h += `<div class="row"><h1>Hedef Takip</h1>${cloud ? '<button class="alt" data-act="out">Çıkış</button>' : ''}</div>
-  <input type="month" id="month" value="${month}">
-  <nav style="margin-top:12px">${[['sales','Satış'],['sum','Kazanç'],['goals','Hedefler'],['items','Ürünler']].map(([k,n]) => `<button class="${tab===k?'':'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
-
-  if (tab === 'sum') h += summary();
-  if (tab === 'sales') {
-    h += `<div class="card hero"><small>Şu an hak edilen / ay sonu tahmini</small><div class="big">${tl(earn_total())}</div><small>Ay sonu: ${pace().passed ? tl(Math.round(projected(pace().factor))) : '—'}</small></div>`;
-    h += '<h2>Satış adetleri</h2><div class="tiles">' + data.products.map((p,i) => `<div class="card tile${p.sold ? ' on' : ''}">
-      <b>${esc(p.name)}</b><small>${tl(earn(p))}</small>
-      <div class="counter"><button class="alt step" aria-label="Azalt" data-step="-1" data-i="${i}">−</button>
-      <input class="qty" inputmode="numeric" aria-label="${esc(p.name)} adedi" data-sold="${i}" value="${p.sold}">
-      <button class="step" aria-label="Artır" data-step="1" data-i="${i}">+</button></div></div>`).join('') + '</div>';
-    h += '<h2>Hedef durumu</h2>' + data.targets.map(t => {
-      const s = soldFor(t.id), r = ratio(t), {passed, factor} = pace(), opt = optional(t);
-      const nextAt = [.7,.85,1].find(x => r < x);
-      const note = !t.goal ? 'Hedef girilmedi' : opt ? (r >= 1 ? 'Tamamlandı ✓' : `Olursa iyi olur · ${t.goal - s} adet kaldı`)
-        : nextAt ? `%${Math.round(nextAt*100)} için ${Math.ceil(nextAt*t.goal - 1e-9) - s} adet kaldı` : 'Hedef tamamlandı ✓';
-      const guess = passed && t.goal ? `<br><small>Ay sonu tahmini: ${Math.round(s*factor)} adet · %${Math.floor(r*factor*100)}</small>` : '';
-      return `<div class="card"><div class="row"><b>${esc(t.name)}${opt ? ' <small>(opsiyonel)</small>' : ''}</b><span>${s} / ${t.goal}</span></div>
-      <div class="bar${r >= 1 ? ' done' : ''}"><i style="width:${Math.min(100,r*100)}%"></i></div><small>%${Math.floor(r*100)} · ${note}</small>${guess}</div>`;
-    }).join('');
-  }
-  if (tab === 'goals') {
-    h += data.targets.map((t,i) => `<div class="card"><label>Hedef adı</label><input data-t="${i}" data-f="name" value="${esc(t.name)}">
-      <label>Hedef adet</label><input inputmode="numeric" data-t="${i}" data-f="goal" value="${t.goal}">
-      <label><input type="checkbox" style="width:auto" data-t="${i}" data-f="optional" ${optional(t)?'checked':''}> Opsiyonel (olursa iyi olur)</label>
-      <p><button class="alt" data-delt="${i}">Sil</button></p></div>`).join('') + '<button data-act="addt">+ Hedef ekle</button>';
-  }
-  if (tab === 'items') {
-    const opts = (sel, empty) => (empty ? '<option value="">Yok</option>' : '') +
-      data.targets.map(t => `<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
-    h += data.products.map((p,i) => `<div class="card"><label>Ürün / segment</label><input data-p="${i}" data-f="name" value="${esc(p.name)}">
-      <div class="grid">${['%70','%85','%100'].map((n,j) => `<div><label>${n} TL/adet</label><input inputmode="decimal" data-p="${i}" data-r="${j}" value="${p.rates[j]}"></div>`).join('')}</div>
-      <label>Primi belirleyen hedef</label><select data-p="${i}" data-f="gate">${opts(p.gate)}</select>
-      <label>Ayrıca sayıldığı hedef</label><select data-p="${i}" data-f="extra">${opts(p.extra,true)}</select>
-      <p><button class="alt" data-delp="${i}">Sil</button></p></div>`).join('') + '<button data-act="addp">+ Ürün ekle</button>';
-  }
+  h += `<h1>Hedef Takip</h1><input type="month" id="month" value="${month}">`;
+  if (tab === 'sales') h += salesView();
+  if (tab === 'ana') h += analysis();
+  if (tab === 'set') h += settings();
+  h += `<nav>${[['sales','Satış'],['ana','Analiz'],['set','Ayarlar']].map(([k,n]) => `<button class="${tab === k ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
   app.innerHTML = h;
+  app.querySelectorAll('.chips').forEach((c,i) => { c.scrollLeft = chipScroll[i] || 0; });
 }
 
+// ---- Yedek ----
+async function backup() {
+  const out = {};
+  try {
+    if (!cloud) Object.keys(localStorage).filter(k => /^ht-\d{4}-\d{2}$/.test(k)).forEach(k => { out[k.slice(3)] = local.get(k); });
+    else {
+      const all = await fb.fs.getDocs(fb.fs.collection(fb.db,'users',user.uid,'months'));
+      all.docs.forEach(d => { out[d.id] = d.data(); });
+    }
+  } catch (e) { return alert('Yedek alınamadı: ' + (e.code || e.message)); }
+  const blob = new Blob([JSON.stringify({app:'hedef-takip', exported:new Date().toISOString(), months:out}, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hedef-takip-yedek-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// ---- Olaylar ----
+let lp = null, lpFired = false;
+const lpCancel = () => { if (lp) { clearTimeout(lp.timer); lp = null; } };
+app.addEventListener('pointerdown', e => {
+  const tile = e.target.closest('[data-add]');
+  if (!tile || e.target.closest('[data-minus]')) return;
+  lpFired = false;
+  lp = {x: e.clientX, y: e.clientY, timer: setTimeout(() => { lpFired = true; lp = null; if (data) editCount(Number(tile.dataset.add)); }, 550)};
+});
+app.addEventListener('pointerup', lpCancel);
+app.addEventListener('pointercancel', lpCancel);
+app.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpCancel(); });
+app.addEventListener('contextmenu', e => { if (e.target.closest('[data-add]')) e.preventDefault(); });
+
+document.getElementById('toast').addEventListener('click', e => {
+  if (!e.target.closest('[data-undo]') || !last || !data) return;
+  const p = data.products[last.i];
+  if (p) { p.sold = Math.max(0, p.sold - last.real); bump(-last.real); }
+  last = null;
+  document.getElementById('toast').style.display = 'none';
+  save();
+});
+
 app.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const t = e.target;
+  const minus = t.closest('[data-minus]');
+  if (minus) { if (data) add(Number(minus.dataset.minus), -1); return; }
+  const tile = t.closest('[data-add]');
+  if (tile) { if (lpFired) { lpFired = false; return; } if (data) add(Number(tile.dataset.add), 1); return; }
+  const b = t.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.act === 'out') return fb.auth.signOut(fb.a);
+  if (d.act === 'backup') return backup();
   if (!data) return;
-  if (d.tab) { tab = d.tab; return render(); }
-  if (d.step) { const p = data.products[d.i]; p.sold = Math.max(0, p.sold + Number(d.step)); return save(); }
-  if (d.act === 'addt') { data.targets.push({id:uidNew(), name:'Yeni hedef', goal:0}); return save(); }
+  if (d.tab) { tab = d.tab; window.scrollTo(0,0); return render(); }
+  if (d.cat) { ui.cat = d.cat; saveUi(); return render(); }
+  if (d.tf !== undefined) {
+    ui.tf = d.tf === 'all' ? [] : ui.tf.includes(d.tf) ? ui.tf.filter(x => x !== d.tf) : [...ui.tf, d.tf];
+    saveUi(); return render();
+  }
+  if (d.bf) { ui.bf = d.bf; saveUi(); return render(); }
+  if (d.th) { ui.theme = d.th; saveUi(); applyTheme(); return render(); }
+  if (d.acc) { openD[d.acc] = !openD[d.acc]; return render(); }
+  if (d.act === 'gosettings') { tab = 'set'; openD['s-t'] = true; window.scrollTo(0,0); return render(); }
+  if (d.wd !== undefined) {
+    const k = Number(d.wd);
+    data.off = data.off || {wd: [], dates: []};
+    const w = data.off.wd || [];
+    data.off.wd = w.includes(k) ? w.filter(x => x !== k) : [...w, k];
+    data.off.dates = data.off.dates || [];
+    return save();
+  }
+  if (d.rmdate) { data.off.dates = (data.off.dates || []).filter(x => x !== d.rmdate); return save(); }
+  if (d.act === 'reset') {
+    if (!confirm('Bu ayın tüm satış adetleri sıfırlansın mı?')) return;
+    if (!confirm('Emin misin? Bu işlem geri alınamaz. İstersen önce yedek al.')) return;
+    data.products.forEach(p => { p.sold = 0; }); data.daily = {}; last = null;
+    return save();
+  }
+  if (d.act === 'addt') {
+    const id = uidNew();
+    data.targets.push({id, name:'Yeni hedef', goal:0, optional:false});
+    openD['t-' + id] = true; openD['s-t'] = true; return save();
+  }
   if (d.act === 'addp') {
     if (!data.targets.length) return alert('Önce bir hedef ekle.');
-    data.products.push({id:uidNew(), name:'Yeni ürün', rates:[0,0,0], gate:data.targets[0].id, extra:'', sold:0}); return save();
+    const id = uidNew();
+    data.products.push({id, name:'Yeni ürün', rates:[0,0,0], gate:data.targets[0].id, extra:'', sold:0});
+    openD['p-' + id] = true; openD['s-p'] = true; return save();
   }
-  if (d.delp && confirm('Ürün silinsin mi?')) { data.products.splice(d.delp,1); save(); }
+  if (d.delp && confirm('Ürün silinsin mi?')) { data.products.splice(d.delp, 1); save(); }
   if (d.delt) {
     const id = data.targets[d.delt].id;
     if (data.products.some(p => p.gate === id)) return alert('Bu hedefe bağlı ürünler var. Önce onları başka hedefe bağla.');
-    if (confirm('Hedef silinsin mi?')) { data.targets.splice(d.delt,1); data.products.forEach(p => { if (p.extra === id) p.extra = ''; }); save(); }
+    if (confirm('Hedef silinsin mi?')) { data.targets.splice(d.delt, 1); data.products.forEach(p => { if (p.extra === id) p.extra = ''; }); save(); }
   }
 });
 
 app.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (el.id === 'month') { if (el.value) { month = el.value; load(); } return; }
+  if (d.sc) {
+    const n = Math.min(300, Math.max(1, Math.floor(num(el.value)) || ui.sc[d.sc]));
+    ui.sc[d.sc] = n; saveUi(); return render();
+  }
   if (!data) return;
-  if (d.sold) data.products[d.sold].sold = Math.floor(num(el.value));
-  else if (d.t) data.targets[d.t][d.f] = d.f === 'goal' ? Math.floor(num(el.value)) : d.f === 'optional' ? el.checked : el.value;
+  if (el.id === 'offdate') {
+    if (!el.value) return;
+    data.off = data.off || {wd: [], dates: []};
+    data.off.wd = data.off.wd || []; data.off.dates = data.off.dates || [];
+    if (!data.off.dates.includes(el.value)) data.off.dates.push(el.value);
+    return save();
+  }
+  if (d.t) data.targets[d.t][d.f] = d.f === 'goal' ? Math.floor(num(el.value)) : (d.f === 'optional' || d.f === 'hidden') ? el.checked : el.value;
   else if (d.p && d.r) data.products[d.p].rates[d.r] = num(el.value);
   else if (d.p) data.products[d.p][d.f] = el.value;
   else return;
