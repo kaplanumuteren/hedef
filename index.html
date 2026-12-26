@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hedef Takip</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="app"><div class="splash" id="splash" role="status" aria-label="Yükleniyor"><div class="logo"><i></i><i></i><i></i></div><b>Hedef Takip</b><div class="loader"></div></div></main>
@@ -37,7 +37,8 @@ const n1 = n => n.toLocaleString('tr-TR', {maximumFractionDigits:1});
 const num = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
 const uidNew = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const now = new Date();
-let month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+const curMonth = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; };
+let month = curMonth();
 
 // ---- Depolama yardımcıları ----
 const local = {
@@ -47,15 +48,16 @@ const local = {
 
 // Cihaza özel tercihler (veritabanına yazılmaz)
 const ui0 = local.get('htset-ui') || {};
-const ui = {tf:'all', ptab:'money', ...ui0, sc:{lo:75, hi:125, ...(ui0.sc || {})}};
+const ui = {ptab:'money', ...ui0};
 const saveUi = () => local.set('htset-ui', ui);
 
-let data = null, prevData = undefined, tab = 'sales', stop = null, fb = null, user = null;
+let data = null, tab = 'sales', stop = null, fb = null, user = null;
 const openD = {};
 let freshKey = '';
-if (typeof ui.tf !== 'string') ui.tf = 'all';
 // Profil kilidi
 let unlocked = false, allMonths = null, tries = 0, waitUntil = 0;
+let pin = '', firstPin = '', pinMsg = '', pinBusy = false, barSel = 5;
+const sim = {};
 
 const BAR = [.7, .85, 1];
 const NAMES = ['%70', '%85', '%100'];
@@ -69,9 +71,8 @@ const fresh = prev => prev
 
 async function load() {
   if (stop) { stop(); stop = null; }
-  data = null; prevData = undefined; render();
+  data = null; render();
   const m = month;
-  loadPrev(m);
   if (!cloud) {
     let d = local.get('ht-' + m);
     if (!d) {
@@ -95,22 +96,6 @@ async function load() {
       } catch (e) { alert('Veri okunamadı: ' + e.code); }
     }
   }, e => alert('Veri okunamadı: ' + e.code));
-}
-
-// Geçen takvim ayının verisi (kıyas için)
-async function loadPrev(m) {
-  const [y, mm] = m.split('-').map(Number);
-  const d = new Date(y, mm - 2, 1);
-  const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-  let res = null;
-  try {
-    if (!cloud) res = local.get('ht-' + key);
-    else {
-      const s = await fb.fs.getDoc(fb.fs.doc(fb.db,'users',user.uid,'months',key));
-      res = s.exists() ? s.data() : null;
-    }
-  } catch {}
-  if (m === month) { prevData = res; if (tab === 'pro' && unlocked && data) render(); }
 }
 
 function save() {
@@ -150,23 +135,20 @@ function pace() {
   const dl = diff > 0 ? 0 : wl + (todayWork ? 1 : 0);
   return {days, passed, wp, wl, dl, cur: diff === 0};
 }
-const mult = (P,m) => P.wp ? 1 + P.wl / P.wp * m : 0;
-const projected = (d,f) => d.products.reduce((s,p) => {
-  const i = tier(ratio(d, gateOf(d,p)) * f); return i < 0 ? s : s + p.sold * f * p.rates[i];
-}, 0);
-const soldValue = (d,i) => d.products.reduce((s,p) => s + p.sold * p.rates[i], 0);
-const atGoal = d => d.products.reduce((s,p) => {
-  const t = gateOf(d,p), n = t ? soldFor(d,t.id) : 0;
-  return s + (n ? p.sold * Math.max(1, t.goal / n) * p.rates[2] : 0);
+// Ay sonu: aynı hızla devam ederse
+const forecast = P => !P.wp ? null : data.products.reduce((s,p) => {
+  const f = 1 + P.wl / P.wp, i = tier(ratio(data, gateOf(data,p)) * f); return i < 0 ? s : s + p.sold * f * p.rates[i];
 }, 0);
 // Hedef t, i. baremde "units" adette biterse o hedefin primi (dağılım aynı kalırsa)
 const tPrim = (t,i,units) => {
   const s = soldFor(data,t.id); if (!s) return 0;
   return data.products.filter(p => p.gate === t.id).reduce((a,p) => a + p.sold * (units / s) * p.rates[i], 0);
 };
-const line = (a,b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
 const chip = (attr,label,on) => `<button class="chip${on ? ' on' : ''}" ${attr}>${label}</button>`;
 const acc = (key,title,sub,body) => `<button class="acc" data-acc="${key}"><span>${title}</span><small>${sub}</small><i>${openD[key] ? '▴' : '▾'}</i></button>${openD[key] ? `<div class="accbody">${body()}</div>` : ''}`;
+const money = x => tl(Math.round(x));
+const needFor = (t,i) => Math.ceil(BAR[i] * t.goal - 1e-9);
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 
 // ---- Satış ----
 // data.log: [{p: ürün id, n: adet, t: girildiği an}]
@@ -224,6 +206,12 @@ const ICONS = {
 };
 const iconFor = name => ICONS[/tab/i.test(name) ? 'tablet' : /wear|watch|saat|bud/i.test(name) ? 'watch' : /aksesuar|kulakl/i.test(name) ? 'head' : 'phone'];
 const COLORS = [['#6750a4','#b9a1ff'],['#1769aa','#86c5ff'],['#00796b','#6fdcc8'],['#a8500f','#ffb783'],['#a8336a','#ff9ec4'],['#5f6b14','#cbd87a']];
+function colorOf(id) {
+  const has = t => data.products.some(p => p.gate === t.id);
+  const order = [...data.targets.filter(has), ...data.targets.filter(t => !has(t))];
+  return COLORS[Math.max(0, order.findIndex(t => t.id === id)) % COLORS.length];
+}
+const colorStyle = id => { const [a,b] = colorOf(id); return `style="--cl:${a};--cd:${b}"`; };
 function section(key, title, icon, info, rows, color, extra = '') {
   const k = 'g-' + key, on = !!openD[k];
   return `<div class="group${extra}"${color ? ` style="--cl:${color[0]};--cd:${color[1]}"` : ''}><button class="head" data-acc="${esc(k)}" aria-expanded="${on}"><span class="ico"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="title">${title}</span>${info}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>${on ? `<div class="body${freshKey === k ? ' new' : ''}">${rows()}</div>` : ''}</div>`;
@@ -240,9 +228,9 @@ function salesView() {
   const all = data.products.map((p,i) => [p,i]);
   const groups = data.targets.map(t => ({id: t.id, name: t.name, list: all.filter(([p]) => p.gate === t.id)}));
   groups.push({id: 'diger', name: 'Diğer', list: all.filter(([p]) => !data.targets.some(t => t.id === p.gate))});
-  let h = groups.filter(g => g.list.length).map((g,n) => {
+  let h = groups.filter(g => g.list.length).map(g => {
     const sum = g.list.reduce((s,[p]) => s + p.sold, 0);
-    return section(g.id, esc(g.name), iconFor(g.name), sum ? `<span class="badge">${sum}</span>` : '', () => g.list.map(item).join(''), COLORS[n % COLORS.length]);
+    return section(g.id, esc(g.name), iconFor(g.name), sum ? `<span class="badge">${sum}</span>` : '', () => g.list.map(item).join(''), colorOf(g.id));
   }).join('');
   const sales = (data.log || []).map((e,k) => ({e, k, p: data.products.find(x => x.id === e.p)})).filter(x => x.p).reverse();
   h += section('log', 'Son satışlar', ICONS.clock, sales.length ? `<span class="when">${when(sales[0].e.t)}</span>` : '',
@@ -251,78 +239,59 @@ function salesView() {
   return h;
 }
 
-// ---- Analiz (yalnızca adet, yüzde, barem) ----
-const needFor = (t,i) => Math.ceil(BAR[i] * t.goal - 1e-9);
-const barName = r => tier(r) < 0 ? 'Barem altı' : NAMES[tier(r)] + ' baremi';
-
+// ---- Analiz (yalnızca adet ve barem, para yok) ----
 function targetCard(t, P) {
-  const s = soldFor(data, t.id), r = s / t.goal;
-  const pace1 = P.wp ? s / P.wp : 0;
-  const end = s + pace1 * P.wl;
-  const open = P.wp > 0 && P.wl > 0;
-  let h = `<div class="card"><div class="row"><b>${esc(t.name)}${optional(t) ? ' <small>(opsiyonel)</small>' : ''}</b><span>${s} / ${t.goal}</span></div>
-    <div class="mid">%${Math.floor(r * 100)} <small style="font-size:14px">${barName(r)}</small></div>
-    <div class="bar${r >= 1 ? ' done' : ''}"><i style="width:${Math.min(100, r * 100)}%"></i></div>`;
-  if (open) h += line('Ay sonu tahmini', `${Math.round(end)} adet · %${Math.floor(end / t.goal * 100)}`)
-    + line('Bu hızla baremin', barName(end / t.goal));
-  h += NAMES.map((n,i) => {
-    const need = needFor(t,i), rem = need - s;
-    let st;
-    if (rem <= 0) st = '<span class="ok">ulaşıldı ✓</span>';
-    else if (P.dl <= 0) st = `<span class="no">${P.cur ? 'gün kalmadı' : 'ay bitti'}</span>`;
-    else if (!open) st = `günde ${n1(rem / P.dl)} adet gerekli`;
-    else if (end >= need) st = `günde ${n1(rem / P.dl)} adet · <span class="ok">bu hızla tutar</span>`;
-    else st = `günde ${n1(rem / P.dl)} adet · <span class="no">hızını günde +${n1(Math.ceil((need - end) / P.wl * 10) / 10)} artır</span>`;
-    return `<div class="rung"><div class="row"><b>${n}</b><span>${need} adet · ${rem > 0 ? rem + ' kaldı' : 'tamam'}</span></div><small>${st}</small></div>`;
-  }).join('');
-  if (open && r < 1) h += '<div class="rung"><b>Satışı artırırsan</b>' + [1,2,3].map(k => {
-    const e = end + k * P.wl;
-    return line(`Günde +${k} adet`, `%${Math.floor(e / t.goal * 100)} · ${barName(e / t.goal)}`);
-  }).join('') + '</div>';
-  return h + '</div>';
+  const s = soldFor(data, t.id), r = s / t.goal, k = 'a-' + t.id, on = !!openD[k];
+  const next = [0,1,2].find(i => s < needFor(t,i));
+  const sub = next === undefined ? '<span class="ok">Hedef tamam ✓</span>' : `${NAMES[next]} için <b>${needFor(t,next) - s} satış</b> kaldı`;
+  let body = '';
+  if (on) {
+    const avg = P.wp ? s / P.wp : 0, x = sim[t.id] ?? Math.round(avg), end = s + x * P.wl;
+    const lvl = tier(end / t.goal);
+    body = `<div class="body${freshKey === k ? ' new' : ''}">
+      <div class="stats"><div><small>Toplam satış</small><b>${s} <small>/ ${t.goal}</small></b></div><div><small>Günlük ortalama</small><b>${P.wp ? n1(avg) : '—'}</b></div></div>
+      <div class="tiers">${NAMES.map((n,i) => { const rem = needFor(t,i) - s; return `<div class="tier${rem <= 0 ? ' done' : ''}"><small>${n}</small><b>${rem <= 0 ? '✓' : rem}</b><small>${rem <= 0 ? 'tamam' : 'kaldı'}</small></div>`; }).join('')}</div>`;
+    if (P.wl > 0) body += `<div class="sim"><span>Günde kaç satarım?</span><div class="step"><button class="pm" data-sim="-1" data-id="${esc(t.id)}" data-x="${x}" aria-label="azalt">−</button><span class="num">${x}</span><button class="pm plus" data-sim="1" data-id="${esc(t.id)}" data-x="${x}" aria-label="artır">+</button></div></div>
+      <div class="result">Ay sonu <b>${end} adet · %${Math.floor(end / t.goal * 100)}</b><br><span class="${lvl < 0 ? 'no' : 'ok'}">${lvl < 0 ? 'barem altı' : NAMES[lvl] + ' baremi'}</span></div>`;
+    body += '</div>';
+  }
+  return `<div class="group" ${colorStyle(t.id)}><button class="head" data-acc="${esc(k)}" aria-expanded="${on}"><span class="ring" style="--p:${Math.min(100, r * 100)}"><b>%${Math.floor(r * 100)}</b></span><span class="title">${esc(t.name)}<small>${sub}</small></span>${CHEV}</button>${body}</div>`;
 }
 
+const monthName = k => new Date(k + '-01T12:00').toLocaleDateString('tr-TR', {month:'long', year:'numeric'});
+const avatar = '<button class="round avatar" data-tab="pro" aria-label="Profil"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg></button>';
+
 function analysis() {
-  if (!data.targets.length) return emptyCard();
+  const head = `<header><h1>Analiz</h1>${avatar}</header>`;
+  if (!data.targets.length) return head + emptyCard();
   const P = pace();
   const vis = data.targets.filter(t => !hidden(t) && t.goal > 0);
-  if (!vis.length) return monthInput() + '<div class="card"><small>Gösterilecek hedef yok. Profil → Ayarlar\'dan hedef adedi gir.</small></div>';
-  const main = vis.filter(t => !optional(t));
-  const goal = main.reduce((a,t) => a + t.goal, 0);
-  const done = main.reduce((a,t) => a + Math.min(t.goal, soldFor(data, t.id)), 0);
-  const end = main.reduce((a,t) => { const s = soldFor(data, t.id); return a + Math.min(t.goal, s + (P.wp ? s / P.wp * P.wl : 0)); }, 0);
-  let h = monthInput();
-  if (goal) h += `<div class="card hero"><div class="row"><div><small>Şu an</small><div class="big">%${Math.floor(done / goal * 100)}</div></div>
-    <div style="text-align:right"><small>Ay sonu ~</small><div class="big">${P.wp ? '%' + Math.floor(end / goal * 100) : '—'}</div></div></div>
-    <small>Zorunlu hedeflerin toplamı · ${P.cur ? P.dl + ' çalışma günü kaldı' : P.passed ? 'ay bitti' : 'ay başlamadı'}</small></div>`;
-  const pick = vis.some(t => t.id === ui.tf) ? ui.tf : 'all';
-  h += `<div class="chips">${chip('data-tf="all"', 'Tümü', pick === 'all')}${vis.map(t => chip(`data-tf="${t.id}"`, esc(t.name), pick === t.id)).join('')}</div>`;
-  if (pick !== 'all') return h + targetCard(vis.find(t => t.id === pick), P);
-  h += main.map(t => targetCard(t, P)).join('');
+  let h = head + `<div class="sum"><span>${monthName(month)}</span><span>${P.wl ? `bugünden sonra ${P.wl} çalışma günü` : 'son çalışma günü'}</span></div>`;
+  if (!vis.length) return h + '<div class="card"><small>Gösterilecek hedef yok. Profil → Ayarlar\'dan hedef adedi gir.</small></div>';
+  h += vis.filter(t => !optional(t)).map(t => targetCard(t, P)).join('');
   const opt = vis.filter(optional);
-  if (opt.length) h += acc('opt', 'Opsiyonel hedefler', opt.length, () => opt.map(t => targetCard(t, P)).join(''));
+  if (opt.length) h += acc('a-opt', 'Opsiyonel hedefler', opt.length, () => opt.map(t => targetCard(t, P)).join(''));
   return h;
 }
 
 // ---- Profil: kazanç ----
-const money = x => tl(Math.round(x));
-
 function moneyView() {
-  const P = pace(), open = P.wp > 0 && P.wl > 0;
-  let h = `<div class="card hero"><small>Hak edilen prim</small><div class="big">${tl(earnTotal(data))}</div>
-    <small>Ay sonu tahmini: <b>${P.wp ? money(projected(data, mult(P,1))) : '—'}</b></small></div>`;
-  if (open) h += '<div class="card"><b>Satışı artırırsan ay sonu</b>'
-    + [[ui.sc.lo, `Temkinli (hızın %${ui.sc.lo}'i)`], [100,'Aynı hız'], [110,'%10 fazla satış'], [ui.sc.hi, `İyimser (hızın %${ui.sc.hi}'i)`], [150,'%50 fazla satış']]
-      .sort((a,b) => a[0] - b[0]).map(([v,n]) => line(n, money(projected(data, mult(P, v / 100))))).join('')
-    + line('Hepsi %100 olursa', money(atGoal(data))) + '</div>';
-  h += data.targets.filter(t => data.products.some(p => p.gate === t.id)).map(t => {
-    const s = soldFor(data, t.id), ps = data.products.filter(p => p.gate === t.id);
-    let c = `<div class="card"><div class="row"><b>${esc(t.name)}</b><b>${money(ps.reduce((a,p) => a + earn(data,p), 0))}</b></div>`;
-    if (t.goal > 0 && s) c += NAMES.map((n,i) => line(`${n} <small>(${needFor(t,i)} adet)</small>`, money(tPrim(t, i, Math.max(needFor(t,i), s))))).join('')
-      + '<small>O baremde bitirirsen, ürün dağılımın aynı kalırsa.</small>';
-    return c + '</div>';
+  const P = pace(), end = forecast(P);
+  let h = `<div class="card hero"><small>${monthName(month)} kazancın</small><div class="big">${money(earnTotal(data))}</div><div class="foot"><span>Ay sonu tahmini</span><b>${end === null ? '—' : money(end)}</b></div></div>`;
+  const list = data.targets.map(t => ({t, s: soldFor(data, t.id), ps: data.products.filter(p => p.gate === t.id)})).filter(x => x.ps.length);
+  const tip = P.cur && list.map(({t,s,ps}) => {
+    const i = [0,1,2].find(i => s < needFor(t,i));
+    if (i === undefined || !s || !(t.goal > 0)) return null;
+    return {t, more: needFor(t,i) - s, gain: tPrim(t, i, needFor(t,i)) - ps.reduce((a,p) => a + earn(data,p), 0)};
+  }).filter(x => x && x.gain > 0).sort((a,b) => a.more - b.more)[0];
+  if (tip) h += `<div class="card tip"><small>En yakın fırsat</small><b>${esc(tip.t.name)}: ${tip.more} satış daha → <span class="ok">+${money(tip.gain)}</span></b></div>`;
+  h += list.map(({t,s,ps}) => {
+    const k = 'm-' + t.id, on = !!openD[k], cur = tier(ratio(data, t));
+    const body = !on ? '' : `<div class="body${freshKey === k ? ' new' : ''}">${s && t.goal > 0 ? `<div class="tiers">${NAMES.map((n,i) => `<div class="tier${i === cur ? ' done' : ''}"><small>${n}</small><b class="cash">${Math.round(tPrim(t, i, Math.max(needFor(t,i), s))).toLocaleString('tr-TR')}</b><small>TL</small></div>`).join('')}</div>` : ''}
+      ${ps.map(p => `<div class="item sale"><span>${esc(p.name)} <small>×${p.sold}</small></span><b>${cur < 0 ? '—' : money(earn(data,p))}</b></div>`).join('')}</div>`;
+    return `<div class="group" ${colorStyle(t.id)}><button class="head" data-acc="${esc(k)}" aria-expanded="${on}"><span class="title">${esc(t.name)}<small>${cur < 0 ? 'barem altı' : NAMES[cur] + ' baremi'}</small></span><b class="money">${money(ps.reduce((a,p) => a + earn(data,p), 0))}</b>${CHEV}</button>${body}</div>`;
   }).join('');
-  return h;
+  return list.length ? h : h + emptyCard();
 }
 
 // ---- Profil: istatistik ----
@@ -335,89 +304,90 @@ async function loadAll() {
       all.docs.forEach(d => { out[d.id] = d.data(); });
     }
   } catch (e) { alert('Geçmiş okunamadı: ' + (e.code || e.message)); }
-  allMonths = out; render();
+  if (!unlocked) return;
+  allMonths = out; if (data) render();
 }
-const barRow = (label, value, max, text) => `<div class="row"><span>${label}</span><b>${text}</b></div><div class="bar" style="margin:2px 0 8px"><i style="width:${max ? value / max * 100 : 0}%"></i></div>`;
-const monthName = k => new Date(k + '-01T12:00').toLocaleDateString('tr-TR', {month:'long', year:'numeric'});
 
 function statsView() {
   if (!allMonths) return '<div class="card"><small>Yükleniyor…</small></div>';
-  const months = Object.entries({...allMonths, [month]: data}).filter(([,d]) => d?.products && unitsTotal(d))
-    .sort((a,b) => b[0].localeCompare(a[0])).map(([k,d]) => ({k, e: earnTotal(d), u: unitsTotal(d)}));
-  let h = '';
-  if (months.length) {
-    const total = months.reduce((a,m) => a + m.e, 0), max = Math.max(...months.map(m => m.e));
-    const best = months.find(m => m.e === max);
-    const year = month.slice(0,4);
-    h += '<div class="card">' + line(`${year} toplamı`, money(months.filter(m => m.k.startsWith(year)).reduce((a,m) => a + m.e, 0)))
-      + line('Tüm zamanlar', money(total)) + line('Aylık ortalama', money(total / months.length))
-      + line('En iyi ay', `${monthName(best.k)} · ${money(max)}`) + '</div>'
-      + '<div class="card"><b>Aylara göre kazanç</b>' + months.map(m => barRow(`${monthName(m.k)} <small>· ${m.u} adet</small>`, m.e, max, money(m.e))).join('') + '</div>';
-  }
-  const prods = data.products.filter(p => p.sold).map(p => ({p, e: earn(data,p)})).sort((a,b) => b.e - a.e || b.p.sold - a.p.sold);
-  if (prods.length) {
-    const max = Math.max(...prods.map(x => x.e));
-    h += '<div class="card"><b>Bu ay ürün bazında</b>' + prods.map(({p,e}) => barRow(`${esc(p.name)} <small>· ${p.sold} adet</small>`, e, max, money(e))).join('') + '</div>';
-  }
-  const days = Object.entries(data.daily || {}).filter(([,n]) => n > 0).sort((a,b) => a[0] - b[0]);
-  if (days.length) {
-    const max = Math.max(...days.map(([,n]) => n));
-    h += '<div class="card"><b>Günlük satış</b>' + days.map(([d,n]) => barRow(`${d}. gün`, n, max, n + ' adet')).join('') + '</div>';
-  }
-  h += '<small class="gh">Geçen ayla kıyas</small>' + compareCard(pace());
-  return h || '<div class="card"><small>Henüz veri yok.</small></div>';
-}
-
-function compareCard(P) {
-  if (prevData === undefined) return '<div class="card"><small>Geçen ay yükleniyor…</small></div>';
-  if (!prevData || !prevData.products) return '<div class="card"><small>Geçen ay için kayıtlı veri yok.</small></div>';
-  const pe = earnTotal(prevData), pu = unitsTotal(prevData), ce = earnTotal(data), cu = unitsTotal(data);
-  const diff = x => `<span class="${x >= 0 ? 'ok' : 'no'}">${x >= 0 ? '+' : '−'}${tl(Math.abs(Math.round(x)))}</span>`;
-  const proj = P.wp ? projected(data, mult(P,1)) : null;
-  return '<div class="card">' + line('Geçen ay toplam prim', money(pe))
-    + line('Şu an', `${money(ce)} ${diff(ce - pe)}`)
-    + line('Ay sonu tahmini', proj === null ? '—' : `${money(proj)} ${diff(proj - pe)}`)
-    + line('Satılan adet', `${cu} <small>(geçen ay ${pu})</small>`) + '</div>';
+  const all = {...allMonths, [month]: data};
+  const [y,m] = month.split('-').map(Number);
+  const months = [5,4,3,2,1,0].map(back => {
+    const d = new Date(y, m - 1 - back, 1), k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    return {k, short: d.toLocaleDateString('tr-TR', {month:'short'}), e: all[k]?.products ? earnTotal(all[k]) : null};
+  });
+  const max = Math.max(1, ...months.map(x => x.e || 0)), sel = months[barSel], prev = months[barSel - 1];
+  const diff = sel.e !== null && prev && prev.e !== null ? sel.e - prev.e : null;
+  let h = `<div class="card"><small>Aylara göre kazanç</small><div class="chart">${months.map((x,i) => `<button class="col${i === barSel ? ' on' : ''}" data-mb="${i}" aria-label="${monthName(x.k)}"><i style="height:${(x.e || 0) / max * 85}%"></i>${x.short}</button>`).join('')}</div>
+    <div class="pick"><div class="mid">${sel.e === null ? 'Kayıt yok' : money(sel.e)}</div>${diff === null ? '' : `<span class="${diff < 0 ? 'no' : 'ok'}">${diff < 0 ? '−' : '+'}${money(Math.abs(diff))}</span>`}</div></div>`;
+  const P = pace(), units = unitsTotal(data);
+  h += `<div class="two"><div class="card"><small>Bu ay satış</small><b>${units}</b></div><div class="card"><small>Günlük ortalama</small><b>${P.wp ? n1(units / P.wp) : '—'}</b></div></div>`;
+  // Haftanın günleri: tüm ayların günlük kayıtlarından
+  const wd = [0,0,0,0,0,0,0];
+  Object.entries(all).forEach(([k,d]) => {
+    const [yy,mm] = k.split('-').map(Number);
+    Object.entries(d?.daily || {}).forEach(([day,n]) => { wd[new Date(yy, mm - 1, day).getDay()] += n; });
+  });
+  const wmax = Math.max(...wd);
+  if (wmax) h += `<div class="card"><small>Hangi gün daha çok satıyorsun?</small><div class="chart">${WD.map(([i,n]) => `<div class="col${wd[i] === wmax ? ' on' : ''}"><span>${wd[i]}</span><i style="height:${wd[i] / wmax * 70}%"></i>${n}</div>`).join('')}</div></div>`;
+  const total = earnTotal(data);
+  const by = data.targets.map(t => ({t, ps: data.products.filter(p => p.gate === t.id)})).filter(x => x.ps.length)
+    .map(x => ({t: x.t, e: x.ps.reduce((a,p) => a + earn(data,p), 0)})).sort((a,b) => b.e - a.e);
+  if (by.length) h += `<div class="card"><small>Kazanç nereden geliyor?</small>${by.map(({t,e}) => `<div class="group meter" ${colorStyle(t.id)}><div class="row"><span>${esc(t.name)}</span><b>${money(e)}</b></div><div class="bar"><i style="width:${total ? e / total * 100 : 0}%;background:var(--c)"></i></div></div>`).join('')}</div>`;
+  return h;
 }
 
 // ---- Profil şifresi (bu cihazda, özetlenmiş olarak saklanır) ----
 const pinKey = () => 'htpin-' + (user?.uid || 'local');
-async function hashPin(pin, salt) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + pin));
+async function hashPin(value, salt) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + value));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
 }
 function lockView() {
-  const has = !!local.get(pinKey());
-  const input = (name, ph) => `<input type="password" name="${name}" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" placeholder="${ph}" required>`;
-  return `<form class="card stack" id="pinform"><b>🔒 Profil kilitli</b>
-    <small>${has ? 'Devam etmek için profil şifreni gir.' : 'Kazançlarını korumak için bir profil şifresi belirle (en az 4 hane).'}</small>
-    ${input('pin', has ? 'Profil şifresi' : 'Yeni şifre')}${has ? '' : input('pin2', 'Yeni şifre (tekrar)')}
-    <button>${has ? 'Aç' : 'Şifreyi kaydet'}</button>
-    ${has ? '<button class="alt" type="button" data-act="forgot">Şifremi unuttum</button>' : ''}
-    <small id="pinmsg" class="no"></small></form>`;
+  const saved = local.get(pinKey());
+  // eski şifreler 4 haneden uzun olabilir: uzunluk bilinmiyorsa ✓ tuşu kullanılır
+  const manual = saved && !saved.len, len = saved?.len || (manual ? Math.max(4, pin.length) : 4);
+  const title = saved ? 'Profil şifresi' : firstPin ? 'Şifreyi tekrar gir' : '4 haneli şifre belirle';
+  return `<div class="lock"><b>${title}</b><div class="dots">${Array.from({length: len}, (_,i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('')}</div>
+    <small class="no">${pinMsg}</small>
+    <div class="keys">${[1,2,3,4,5,6,7,8,9,manual ? '✓' : '',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div>
+    ${saved ? '<button class="text" data-act="forgot">Şifremi unuttum</button>' : ''}</div>`;
 }
-async function submitPin(f) {
-  const msg = t => { f.querySelector('#pinmsg').textContent = t; };
-  const pin = f.elements.pin.value, saved = local.get(pinKey());
-  if (saved) {
-    if (Date.now() < waitUntil) return msg('Çok fazla deneme. 30 saniye bekle.');
-    if (await hashPin(pin, saved.salt) !== saved.hash) {
-      if (++tries >= 5) { tries = 0; waitUntil = Date.now() + 30000; }
-      f.reset(); return msg('Şifre yanlış.');
+async function pressKey(k) {
+  if (pinBusy || unlocked) return;
+  const saved = local.get(pinKey()), limit = saved ? saved.len || 12 : 4;
+  pinMsg = '';
+  if (k === '⌫') pin = pin.slice(0,-1);
+  else if (k !== '✓' && pin.length < limit) pin += k;
+  render();
+  const ready = saved ? (saved.len ? pin.length === saved.len : k === '✓' && pin.length >= 4) : pin.length === 4;
+  if (!ready) return;
+  pinBusy = true;
+  try {
+    if (saved) {
+      if (Date.now() < waitUntil) pinMsg = 'Çok fazla deneme. 30 saniye bekle.';
+      else if (await hashPin(pin, saved.salt) !== saved.hash) {
+        if (++tries >= 5) { tries = 0; waitUntil = Date.now() + 30000; }
+        pinMsg = 'Şifre yanlış';
+      } else openProfile();
+    } else if (!firstPin) firstPin = pin;
+    else if (pin !== firstPin) { firstPin = ''; pinMsg = 'Şifreler aynı değil, baştan gir'; }
+    else {
+      const salt = uidNew();
+      local.set(pinKey(), {salt, hash: await hashPin(pin, salt), len: 4});
+      openProfile();
     }
-  } else {
-    if (pin !== f.elements.pin2.value) return msg('Şifreler aynı değil.');
-    const salt = uidNew();
-    local.set(pinKey(), {salt, hash: await hashPin(pin, salt)});
-  }
-  tries = 0; unlocked = true; allMonths = null; render(); loadAll();
+  } finally { pin = ''; pinBusy = false; render(); }
 }
+// Şifre ekranından ayrılınca yarım kalan giriş silinir
+function lockProfile() { unlocked = false; pin = ''; firstPin = ''; pinMsg = ''; barSel = 5; }
+function openProfile() { if (tab !== 'pro') return; unlocked = true; tries = 0; firstPin = ''; allMonths = null; loadAll(); }
 
 function profile() {
   if (!unlocked) return lockView();
   const tabs = [['money','Kazanç'],['stats','İstatistik'],['set','Ayarlar']];
-  let h = `<div class="chips">${tabs.map(([k,n]) => chip(`data-pt="${k}"`, n, ui.ptab === k)).join('')}${chip('data-act="lock"', '🔒 Kilitle', false)}</div>`;
-  h += monthInput();
+  const h = `<header class="left"><button class="round alt" data-tab="ana" aria-label="Geri">‹</button><h1>Profil</h1></header>
+    <div class="chips">${tabs.map(([k,n]) => chip(`data-pt="${k}"`, n, ui.ptab === k)).join('')}</div>${monthInput()}`;
   return h + (ui.ptab === 'stats' ? statsView() : ui.ptab === 'set' ? settings() : moneyView());
 }
 
@@ -470,11 +440,6 @@ function workSettings() {
     <small style="display:block;margin-top:10px">Günlük hedef ve ay sonu tahmini sadece çalışacağın günlere göre hesaplanır. Haftalık günler sonraki aya taşınır, tarihler taşınmaz.</small></div>`;
 }
 
-const viewSettings = () => `<div class="card">
-  <label>Temkinli senaryo: hızının yüzde kaçı</label><input inputmode="numeric" data-sc="lo" value="${ui.sc.lo}">
-  <label>İyimser senaryo: hızının yüzde kaçı</label><input inputmode="numeric" data-sc="hi" value="${ui.sc.hi}">
-  <small style="display:block;margin-top:8px">Görünüm telefonun koyu moduna uyar. Bu tercihler sadece bu cihazda saklanır.</small></div>`;
-
 const accountSettings = () => `<div class="card"><small>Hesap</small><div>${esc(user?.email || 'Deneme modu')}</div></div>
   <div class="card stack"><button class="alt" data-act="backup">Verilerimi yedekle (indir)</button>
   <button class="alt" data-act="reset">Bu ayın satışlarını sıfırla</button>
@@ -486,7 +451,6 @@ function settings() {
   return acc('s-t', 'Hedefler', data.targets.length, targetsSettings)
     + acc('s-p', 'Ürünler', data.products.length, productsSettings)
     + acc('s-w', 'Çalışma günleri', '', workSettings)
-    + acc('s-v', 'Senaryolar', '', viewSettings)
     + acc('s-a', 'Hesap', '', accountSettings);
 }
 
@@ -495,12 +459,11 @@ function render() {
   if (cloud && !user) return;
   if (!data) { app.innerHTML = splash; return; }
   const chipScroll = [...app.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> Firebase ayarı girilmediği için şifre yok ve veriler yalnızca bu cihazda.</div>';
-  h += `<h1>${{sales:'Satış', ana:'Analiz', pro:'Profil'}[tab]}</h1>`;
-  if (tab === 'sales') h += salesView();
+  let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> veriler yalnızca bu cihazda.</div>';
+  if (tab === 'sales') h += '<h1>Satış</h1>' + salesView();
   if (tab === 'ana') h += analysis();
   if (tab === 'pro') h += profile();
-  h += `<nav>${[['sales','Satış'],['ana','Analiz'],['pro','Profil']].map(([k,n]) => `<button class="${tab === k ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
+  h += `<nav>${[['sales','Satış'],['ana','Analiz']].map(([k,n]) => `<button class="${tab === k || (k === 'ana' && tab === 'pro') ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
   app.innerHTML = h;
   app.querySelectorAll('.chips').forEach((c,i) => { c.scrollLeft = chipScroll[i] || 0; });
   freshKey = '';
@@ -532,25 +495,25 @@ app.addEventListener('click', e => {
   if (d.act === 'forgot') {
     if (!confirm(cloud ? 'Çıkış yapılacak. Hesabınla tekrar giriş yapınca yeni profil şifresi belirleyeceksin.' : 'Profil şifresi silinsin mi?')) return;
     try { localStorage.removeItem(pinKey()); } catch {}
+    lockProfile();
     return cloud ? fb.auth.signOut(fb.a) : render();
   }
+  if (d.k !== undefined) return pressKey(d.k);
   if (d.act === 'backup') return unlocked && backup();
   if (!data) return;
   if (d.tab) {
-    tab = d.tab; window.scrollTo(0,0);
-    if (tab !== 'pro') unlocked = false;
-    // Satış her zaman içinde bulunulan aya girilir
-    const t = new Date(), cur = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;
-    if (tab === 'sales' && month !== cur) { month = cur; return load(); }
+    tab = d.tab; window.scrollTo(0,0); lockProfile();
+    // Satış ve Analiz her zaman içinde bulunulan ayı gösterir
+    if (tab !== 'pro' && month !== curMonth()) { month = curMonth(); return load(); }
     return render();
   }
   if (d.pt) { ui.ptab = d.pt; saveUi(); return render(); }
-  if (d.act === 'lock') { unlocked = false; return render(); }
-  if (d.act === 'newpin') { try { localStorage.removeItem(pinKey()); } catch {} unlocked = false; return render(); }
+  if (d.act === 'newpin') { try { localStorage.removeItem(pinKey()); } catch {} lockProfile(); return render(); }
   if (d.step) return setSold(Number(d.i), (data.products[d.i]?.sold || 0) + Number(d.step));
   if (d.count !== undefined) return editCount(Number(d.count));
   if (d.dels !== undefined) { if (confirm('Bu satış silinsin mi?')) removeSale(Number(d.dels)); return; }
-  if (d.tf !== undefined) { ui.tf = d.tf; saveUi(); return render(); }
+  if (d.mb !== undefined) { barSel = Number(d.mb); return render(); }
+  if (d.sim) { sim[d.id] = Math.max(0, Number(d.x) + Number(d.sim)); return render(); }
   if (d.acc) { openD[d.acc] = !openD[d.acc]; freshKey = openD[d.acc] ? d.acc : ''; return render(); }
   if (d.act === 'gosettings') { tab = 'pro'; ui.ptab = 'set'; openD['s-t'] = true; window.scrollTo(0,0); return render(); }
   if (d.wd !== undefined) {
@@ -587,22 +550,23 @@ app.addEventListener('click', e => {
   }
 });
 
-app.addEventListener('submit', e => {
-  if (e.target.id !== 'pinform') return;
-  e.preventDefault(); submitPin(e.target);
+// Bilgisayardan şifre yazabilmek için
+document.addEventListener('keydown', e => {
+  if (tab !== 'pro' || unlocked || !data) return;
+  const k = e.key === 'Backspace' ? '⌫' : e.key === 'Enter' ? '✓' : /^\d$/.test(e.key) ? e.key : '';
+  if (k) { e.preventDefault(); pressKey(k); }
 });
-// Uygulama arka plana geçince profil tekrar kilitlenir
+// Arka plana geçince profil kilitlenir; geri dönünce ay değiştiyse güncellenir
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && unlocked) { unlocked = false; if (data) render(); }
+  if (cloud && !user) return;
+  if (document.hidden) {
+    if (tab === 'pro') { tab = 'ana'; lockProfile(); if (data) render(); }
+  } else if (tab !== 'pro' && month !== curMonth()) { month = curMonth(); load(); }
 });
 
 app.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (el.id === 'month') { if (el.value) { month = el.value; load(); } return; }
-  if (d.sc) {
-    const n = Math.min(300, Math.max(1, Math.floor(num(el.value)) || ui.sc[d.sc]));
-    ui.sc[d.sc] = n; saveUi(); return render();
-  }
   if (!data) return;
   if (el.id === 'offdate') {
     if (!el.value) return;
@@ -662,7 +626,7 @@ else {
     const fa = core.initializeApp(firebaseConfig);
     fb = {auth, fs, a: auth.getAuth(fa), db: fs.getFirestore(fa)};
     auth.onAuthStateChanged(fb.a, u => {
-      user = u; unlocked = false; allMonths = null; tab = 'sales';
+      user = u; lockProfile(); allMonths = null; tab = 'sales'; month = curMonth();
       if (u) load();
       else { if (stop) { stop(); stop = null; } data = null; loginScreen(); }
     });
