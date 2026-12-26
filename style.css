@@ -90,6 +90,56 @@ nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(10p
 nav button{flex:1;border-radius:99px;padding:11px 4px;font-size:14px}
 nav button.alt{background:none;color:var(--muted)}
 
+/* Başlık ve profil resmi */
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:18px}
+header h1{margin:0 4px}
+header.left{justify-content:flex-start}
+.round{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:22px}
+.avatar{background:var(--soft);color:var(--acc)}
+
+/* Analiz */
+.sum{display:flex;justify-content:space-between;gap:8px;margin:-8px 6px 14px;color:var(--muted);font-size:14px}
+.ring{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--soft) 0)}
+.ring b{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:12px}
+.title small{display:block;font-weight:400}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.stats>div>b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.tier{background:var(--soft);border-radius:var(--rs);padding:10px 4px;text-align:center}
+.tier b{display:block;font-size:20px}
+.tier b.cash{font-size:16px}
+.tier.done{background:var(--c);color:var(--on)}
+.tier.done small{color:inherit}
+.sim{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+span.num{display:block;text-align:center;font-weight:600}
+.result{text-align:center;padding-bottom:12px;font-size:15px}
+
+/* Kazanç ve istatistik */
+.hero .big{margin:2px 0}
+.hero .foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--on) 25%,transparent);font-size:14px}
+.tip small{display:block}
+.tip b{font-size:17px}
+.money{font-size:16px;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:14px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:0;border-radius:0;background:none;color:var(--muted);font-size:12px;font-weight:400}
+.col i{width:100%;border-radius:8px;background:var(--soft)}
+.col.on{color:var(--text);font-weight:700}
+.col.on i{background:var(--acc)}
+.pick{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .card b{display:block;font-size:22px}
+.group.meter{margin:12px 0 0;background:none;box-shadow:none;border-radius:0}
+
+/* Şifre tuş takımı */
+.lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:calc(100dvh - 150px)}
+.dots{display:flex;gap:14px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--soft)}
+.dots i.on{background:var(--acc)}
+.lock>small{min-height:18px}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.keys button{height:72px;padding:0;border-radius:50%;background:var(--card);color:var(--text);font-size:24px;box-shadow:var(--sh)}
+button.text{background:none;color:var(--muted);font-size:14px}
+
 /* Açılış ekranı */
 .splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 .logo{width:76px;height:76px;border-radius:24px;background:var(--acc);display:flex;align-items:flex-end;justify-content:center;gap:7px;padding:18px;animation:float 1.6s ease-in-out infinite}
