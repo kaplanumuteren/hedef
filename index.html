@@ -8,7 +8,6 @@
 </head>
 <body>
 <main id="app"><div class="splash" id="splash" role="status" aria-label="Yükleniyor"><div class="logo"><i></i><i></i><i></i></div><b>Hedef Takip</b><div class="loader"></div></div></main>
-<div id="toast" role="status"></div>
 <script>
 // Ana kod çalışmaz veya takılırsa kullanıcıya nedenini söyle
 setTimeout(function () {
@@ -48,12 +47,12 @@ const local = {
 
 // Cihaza özel tercihler (veritabanına yazılmaz)
 const ui0 = local.get('htset-ui') || {};
-const ui = {cat:'all', tf:'all', ptab:'money', ...ui0, sc:{lo:75, hi:125, ...(ui0.sc || {})}};
+const ui = {tf:'all', ptab:'money', ...ui0, sc:{lo:75, hi:125, ...(ui0.sc || {})}};
 const saveUi = () => local.set('htset-ui', ui);
 
 let data = null, prevData = undefined, tab = 'sales', stop = null, fb = null, user = null;
 const openD = {};
-let last = null;
+let freshKey = '';
 if (typeof ui.tf !== 'string') ui.tf = 'all';
 // Profil kilidi
 let unlocked = false, allMonths = null, tries = 0, waitUntil = 0;
@@ -70,7 +69,7 @@ const fresh = prev => prev
 
 async function load() {
   if (stop) { stop(); stop = null; }
-  data = null; prevData = undefined; last = null; render();
+  data = null; prevData = undefined; render();
   const m = month;
   loadPrev(m);
   if (!cloud) {
@@ -170,53 +169,86 @@ const chip = (attr,label,on) => `<button class="chip${on ? ' on' : ''}" ${attr}>
 const acc = (key,title,sub,body) => `<button class="acc" data-acc="${key}"><span>${title}</span><small>${sub}</small><i>${openD[key] ? '▴' : '▾'}</i></button>${openD[key] ? `<div class="accbody">${body()}</div>` : ''}`;
 
 // ---- Satış ----
-function bump(delta) {
+// data.log: [{p: ürün id, n: adet, t: girildiği an}]
+function bump(delta, ts = Date.now()) {
   if (!pace().cur) return;
   data.daily = data.daily || {};
-  const k = String(new Date().getDate());
+  const k = String(new Date(ts).getDate());
   data.daily[k] = Math.max(0, (data.daily[k] || 0) + delta);
 }
-let toastT;
-function toast(msg, undo) {
-  const t = document.getElementById('toast');
-  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-undo>Geri al</button>' : ''}`;
-  t.style.display = 'flex';
-  clearTimeout(toastT);
-  toastT = setTimeout(() => { t.style.display = 'none'; }, 4000);
+const pid = p => p.id || (p.id = uidNew());
+function addLog(p, n) {
+  data.log = [...(data.log || []), {p: pid(p), n, t: Date.now()}].slice(-500);
+  bump(n);
 }
-function add(i, delta) {
+// n adedi en son girişlerden geri al
+function takeLog(p, n) {
+  const log = data.log || [];
+  for (let k = log.length - 1; k >= 0 && n > 0; k--) {
+    if (log[k].p !== p.id) continue;
+    const x = Math.min(n, log[k].n);
+    log[k].n -= x; n -= x; bump(-x, log[k].t);
+    if (!log[k].n) log.splice(k, 1);
+  }
+  if (n > 0) bump(-n);
+}
+function setSold(i, n) {
   const p = data.products[i]; if (!p) return;
-  const before = p.sold;
-  p.sold = Math.max(0, p.sold + delta);
-  const real = p.sold - before; if (!real) return;
-  bump(real); last = {i, real};
-  toast(`${p.name} ${real > 0 ? '+' : ''}${real}`, true);
+  const diff = Math.max(0, n) - p.sold; if (!diff) return;
+  p.sold += diff;
+  if (diff > 0) addLog(p, diff); else takeLog(p, -diff);
   save();
 }
 function editCount(i) {
   const p = data.products[i]; if (!p) return;
-  const v = prompt(`${p.name} adedi`, p.sold); if (v === null) return;
-  const n = Math.floor(num(v)), real = n - p.sold; if (!real) return;
-  p.sold = n; bump(real); last = {i, real};
-  toast(`${p.name} → ${n}`, true);
-  save();
+  const v = prompt(`${p.name} adedi`, p.sold); if (v === null || !v.trim()) return;
+  setSold(i, Math.floor(num(v)));
+}
+function removeSale(k) {
+  const e = data.log?.[k]; if (!e) return;
+  const p = data.products.find(x => x.id === e.p);
+  if (p) p.sold = Math.max(0, p.sold - e.n);
+  bump(-e.n, e.t); data.log.splice(k, 1); save();
 }
 
 const emptyCard = () => `<div class="card"><b>Hoş geldin 👋</b><p>Henüz hedef veya ürün yok. Profil bölümünden önce hedeflerini, sonra ürünlerini ekle.</p><button data-act="gosettings">Profile git</button></div>`;
 const monthInput = () => `<input type="month" id="month" value="${month}">`;
 
-// Satış ekranı: sadece satış girişi, para bilgisi yok
+// Satış ekranı: açılır bölümler, para bilgisi yok
+const ICONS = {
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  tablet: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  watch: '<rect x="6" y="7" width="12" height="10" rx="3"/><path d="M9 7l1-4h4l1 4M9 17l1 4h4l1-4"/>',
+  head: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const iconFor = name => ICONS[/tab/i.test(name) ? 'tablet' : /wear|watch|saat|bud/i.test(name) ? 'watch' : /aksesuar|kulakl/i.test(name) ? 'head' : 'phone'];
+const COLORS = [['#6750a4','#b9a1ff'],['#1769aa','#86c5ff'],['#00796b','#6fdcc8'],['#a8500f','#ffb783'],['#a8336a','#ff9ec4'],['#5f6b14','#cbd87a']];
+function section(key, title, icon, info, rows, color, extra = '') {
+  const k = 'g-' + key, on = !!openD[k];
+  return `<div class="group${extra}"${color ? ` style="--cl:${color[0]};--cd:${color[1]}"` : ''}><button class="head" data-acc="${esc(k)}" aria-expanded="${on}"><span class="ico"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="title">${title}</span>${info}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>${on ? `<div class="body${freshKey === k ? ' new' : ''}">${rows()}</div>` : ''}</div>`;
+}
+const when = ts => {
+  const t = new Date(ts), y = new Date(); y.setDate(y.getDate() - 1);
+  const day = t.toDateString() === new Date().toDateString() ? 'bugün' : t.toDateString() === y.toDateString() ? 'dün' : t.toLocaleDateString('tr-TR', {day:'numeric', month:'long'});
+  return day + ' ' + t.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+};
+const item = ([p,i]) => `<div class="item"><span>${esc(p.name)}</span><div class="step"><button class="pm" data-step="-1" data-i="${i}" aria-label="${esc(p.name)} azalt">−</button><button class="num${p.sold ? '' : ' zero'}" data-count="${i}" aria-label="${esc(p.name)} adedi düzelt">${p.sold}</button><button class="pm plus" data-step="1" data-i="${i}" aria-label="${esc(p.name)} ekle">+</button></div></div>`;
+
 function salesView() {
   if (!data.products.length) return emptyCard();
-  const todayN = data.daily?.[String(new Date().getDate())] || 0;
-  let h = `<div class="row" style="margin-bottom:10px"><small>Bugün</small><b>${todayN} adet</b></div>`;
-  const cats = data.targets.filter(t => !hidden(t) && data.products.some(p => p.gate === t.id));
-  const cat = cats.some(t => t.id === ui.cat) ? ui.cat : 'all';
-  if (cats.length > 1) h += `<div class="chips">${chip('data-cat="all"', 'Tümü', cat === 'all')}${cats.map(t => chip(`data-cat="${t.id}"`, esc(t.name), cat === t.id)).join('')}</div>`;
-  h += '<div class="tiles">' + data.products.map((p,i) => [p,i]).filter(([p]) => cat === 'all' || p.gate === cat).map(([p,i]) =>
-    `<div class="card tile${p.sold ? ' on' : ''}" data-add="${i}"><b>${esc(p.name)}</b><div class="cnt">${p.sold}</div>
-    <button class="minus" aria-label="Azalt" data-minus="${i}">−</button></div>`).join('') + '</div>';
-  return h + '<small>Dokun: +1 · uzun bas: adedi düzelt</small>';
+  const all = data.products.map((p,i) => [p,i]);
+  const groups = data.targets.map(t => ({id: t.id, name: t.name, list: all.filter(([p]) => p.gate === t.id)}));
+  groups.push({id: 'diger', name: 'Diğer', list: all.filter(([p]) => !data.targets.some(t => t.id === p.gate))});
+  let h = groups.filter(g => g.list.length).map((g,n) => {
+    const sum = g.list.reduce((s,[p]) => s + p.sold, 0);
+    return section(g.id, esc(g.name), iconFor(g.name), sum ? `<span class="badge">${sum}</span>` : '', () => g.list.map(item).join(''), COLORS[n % COLORS.length]);
+  }).join('');
+  const sales = (data.log || []).map((e,k) => ({e, k, p: data.products.find(x => x.id === e.p)})).filter(x => x.p).reverse();
+  h += section('log', 'Son satışlar', ICONS.clock, sales.length ? `<span class="when">${when(sales[0].e.t)}</span>` : '',
+    () => sales.map(({e,k,p}) => `<div class="item sale"><span>${esc(p.name)}${e.n > 1 ? ` ×${e.n}` : ''}</span><small>${when(e.t)}</small><button class="del" data-dels="${k}" aria-label="Sil">✕</button></div>`).join('') || '<div class="item"><small>Henüz giriş yok.</small></div>',
+    ['#5f5b6e','#c9c5d8'], ' last');
+  return h;
 }
 
 // ---- Analiz (yalnızca adet, yüzde, barem) ----
@@ -464,13 +496,14 @@ function render() {
   if (!data) { app.innerHTML = splash; return; }
   const chipScroll = [...app.querySelectorAll('.chips')].map(c => c.scrollLeft);
   let h = cloud ? '' : '<div class="warn"><b>Deneme modu:</b> Firebase ayarı girilmediği için şifre yok ve veriler yalnızca bu cihazda.</div>';
-  h += '<h1>Hedef Takip</h1>';
+  h += `<h1>${{sales:'Satış', ana:'Analiz', pro:'Profil'}[tab]}</h1>`;
   if (tab === 'sales') h += salesView();
   if (tab === 'ana') h += analysis();
   if (tab === 'pro') h += profile();
   h += `<nav>${[['sales','Satış'],['ana','Analiz'],['pro','Profil']].map(([k,n]) => `<button class="${tab === k ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
   app.innerHTML = h;
   app.querySelectorAll('.chips').forEach((c,i) => { c.scrollLeft = chipScroll[i] || 0; });
+  freshKey = '';
 }
 
 // ---- Yedek ----
@@ -492,35 +525,8 @@ async function backup() {
 }
 
 // ---- Olaylar ----
-let lp = null, lpFired = false;
-const lpCancel = () => { if (lp) { clearTimeout(lp.timer); lp = null; } };
-app.addEventListener('pointerdown', e => {
-  const tile = e.target.closest('[data-add]');
-  if (!tile || e.target.closest('[data-minus]')) return;
-  lpFired = false;
-  lp = {x: e.clientX, y: e.clientY, timer: setTimeout(() => { lpFired = true; lp = null; if (data) editCount(Number(tile.dataset.add)); }, 550)};
-});
-app.addEventListener('pointerup', lpCancel);
-app.addEventListener('pointercancel', lpCancel);
-app.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) lpCancel(); });
-app.addEventListener('contextmenu', e => { if (e.target.closest('[data-add]')) e.preventDefault(); });
-
-document.getElementById('toast').addEventListener('click', e => {
-  if (!e.target.closest('[data-undo]') || !last || !data) return;
-  const p = data.products[last.i];
-  if (p) { p.sold = Math.max(0, p.sold - last.real); bump(-last.real); }
-  last = null;
-  document.getElementById('toast').style.display = 'none';
-  save();
-});
-
 app.addEventListener('click', e => {
-  const t = e.target;
-  const minus = t.closest('[data-minus]');
-  if (minus) { if (data) add(Number(minus.dataset.minus), -1); return; }
-  const tile = t.closest('[data-add]');
-  if (tile) { if (lpFired) { lpFired = false; return; } if (data) add(Number(tile.dataset.add), 1); return; }
-  const b = t.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.act === 'out') return fb.auth.signOut(fb.a);
   if (d.act === 'forgot') {
@@ -541,9 +547,11 @@ app.addEventListener('click', e => {
   if (d.pt) { ui.ptab = d.pt; saveUi(); return render(); }
   if (d.act === 'lock') { unlocked = false; return render(); }
   if (d.act === 'newpin') { try { localStorage.removeItem(pinKey()); } catch {} unlocked = false; return render(); }
-  if (d.cat) { ui.cat = d.cat; saveUi(); return render(); }
+  if (d.step) return setSold(Number(d.i), (data.products[d.i]?.sold || 0) + Number(d.step));
+  if (d.count !== undefined) return editCount(Number(d.count));
+  if (d.dels !== undefined) { if (confirm('Bu satış silinsin mi?')) removeSale(Number(d.dels)); return; }
   if (d.tf !== undefined) { ui.tf = d.tf; saveUi(); return render(); }
-  if (d.acc) { openD[d.acc] = !openD[d.acc]; return render(); }
+  if (d.acc) { openD[d.acc] = !openD[d.acc]; freshKey = openD[d.acc] ? d.acc : ''; return render(); }
   if (d.act === 'gosettings') { tab = 'pro'; ui.ptab = 'set'; openD['s-t'] = true; window.scrollTo(0,0); return render(); }
   if (d.wd !== undefined) {
     const k = Number(d.wd);
@@ -557,7 +565,7 @@ app.addEventListener('click', e => {
   if (d.act === 'reset') {
     if (!confirm('Bu ayın tüm satış adetleri sıfırlansın mı?')) return;
     if (!confirm('Emin misin? Bu işlem geri alınamaz. İstersen önce yedek al.')) return;
-    data.products.forEach(p => { p.sold = 0; }); data.daily = {}; last = null;
+    data.products.forEach(p => { p.sold = 0; }); data.daily = {}; data.log = [];
     return save();
   }
   if (d.act === 'addt') {
