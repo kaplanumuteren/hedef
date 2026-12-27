@@ -10,7 +10,6 @@ Telefon odaklı, kişisel satış hedefi ve prim takip uygulaması. Vanilla JS (
 - Aylık bağımsız barem snapshot'ı, önceki aydan otomatik devralma, kullanıcı onayıyla ay kilidi
 - Barem/şablon denetim kaydı (`audit`) ve ay içi revizyonlar
 - JSON yedek alma / geri yükleme (`months + barems`)
-- Profil PIN kilidi (cihaz bazlı, SHA-256 özet)
 - Mobil/desktop uyumlu mevcut tema
 - İlk kullanım rehberi (tamamlanmadıysa gösterilir, Ayarlar'dan tekrar açılabilir)
 
@@ -42,7 +41,7 @@ index.html                # Uygulama kabuğu + state/olay koordinasyonu
 style.css                 # Mevcut tema
 src/
   core/                   # constants, utils, pure calc, month model
-  services/               # firebase, auth, firestore, storage, repository, pin, baremStore
+  services/               # firebase, auth, firestore, storage, repository, baremStore
   sales/                  # satış/log işlemleri
   targets/                # hedef işlemleri
   products/               # ürün işlemleri
@@ -58,7 +57,7 @@ firestore.rules           # Firestore güvenlik kuralları (referans)
 
 - Firestore: `users/{uid}/months/{YYYY-MM}` (ay snapshot'ı)
 - Firestore: `users/{uid}/config/barems` (şablonlar + denetim kaydı)
-- Yerel: `ht-YYYY-MM`, `htset-ui`, `htpin-*`, `htbarems`
+- Yerel: `ht-YYYY-MM`, `htset-ui`, `htbarems`
 
 Ay dokümanı temel alanları: `targets`, `products`, `off`, `daily`, `log`, `barem` (opsiyonel snapshot).
 

@@ -170,7 +170,6 @@ const accountSettings = ({ user, cloud }) => `<div class="card"><small>Hesap</sm
   <div class="card stack"><button class="alt" data-act="backup">Verilerimi yedekle (indir)</button>
   <button class="alt" data-act="restore">Yedekten geri yükle</button>
   <button class="alt" data-act="reset">Bu ayın satışlarını sıfırla</button>
-  <button class="alt" data-act="newpin">Profil şifresini değiştir</button>
   <button class="alt" data-tut="reset">Rehberi tekrar göster</button>
   ${cloud ? '<button class="alt" data-act="out">Çıkış yap</button>' : ''}
   <small>Yedek, tüm aylarını ve barem şablonlarını tek dosya olarak indirir. Geri yükleme seçtiğin yedek dosyasındaki verileri bu hesaba/cihaza yazar.</small></div>
@@ -185,19 +184,8 @@ export function settings(ctx) {
     + acc(openD, 's-a', 'Hesap', '', () => accountSettings(ctx));
 }
 
-export function lockView(ctx) {
-  const { pin, pinMsg, hasSaved } = ctx;
-  const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
-  return `<div class="lock"><small>${esc(pinMsg || (hasSaved ? 'Devam etmek için profil şifreni gir' : '4 haneli profil şifresi belirle'))}</small>
-    <div class="dots">${[0,1,2,3].map(i => `<i${i < pin.length ? ' class="on"' : ''}></i>`).join('')}</div>
-    <div class="keys">${keys.map(k => `<button ${/\d/.test(k) ? 'class="text"' : ''} data-k="${k}" aria-label="${k === '⌫' ? 'Sil' : k === '✓' ? 'Tamam' : k}">${k}</button>`).join('')}</div>
-    ${hasSaved ? '<button class="alt" data-act="forgot">Şifremi unuttum</button>' : ''}
-  </div>`;
-}
-
 export function profile(ctx) {
-  const { unlocked, ui, month } = ctx;
-  if (!unlocked) return lockView(ctx);
+  const { ui, month } = ctx;
   const tabs = [['money', 'Kazanç'], ['stats', 'İstatistik'], ['set', 'Ayarlar']];
   const h = `<header class="left"><button class="round alt" data-tab="ana" aria-label="Geri">‹</button><h1>Profil</h1></header>
     <div class="chips">${tabs.map(([k, n]) => chip(`data-pt="${k}"`, n, ui.ptab === k)).join('')}</div>${monthInput(month)}`;

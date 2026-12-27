@@ -3,7 +3,7 @@ import { esc } from '../core/utils.js';
 
 const STEPS = [
   {k:'welcome', title:'Hoş geldin', text:'Hedef Takip ile aylık satış hedeflerini, baremini ve primini tek yerden takip edebilirsin. Kısa bir turla başlayalım.'},
-  {k:'profile', title:'Profil ve şifre', text:'Analiz ekranında sağ üstteki profil simgesine dokunarak Profil sayfasını açarsın. İlk girişte 4 haneli profil şifresi belirlersin; sonra profil bu cihazda bu şifreyle açılır. Şifremi unuttum seçeneğiyle yeni şifre belirleyebilirsin.'},
+  {k:'profile', title:'Profil', text:'Analiz ekranında sağ üstteki profil simgesine dokunarak Profil sayfasını açarsın. Burada Kazanç, İstatistik ve Ayarlar bölümleri yer alır; profil için ek şifre gerekmez.'},
   {k:'settings', title:'Hedef ve ürün ekle', text:'Profil → Ayarlar bölümünden önce hedeflerini (adet), sonra ürünlerini ve ürünlerin bağlı olduğu hedefleri ekle. Satış girişi bu ürünler üzerinden yapılır.'},
   {k:'sales', title:'Satış gir', text:'Satış ekranında + / − ile adet girersin. Adet kutusuna dokunup sayıyı elle de düzeltebilirsin. Son satışlardan yanlış girişi silebilirsin.'},
   {k:'barem', title:'Barem ve ay kilidi', text:'Profil → Ayarlar → Baremler’den kademe yüzdelerini ve adet başı tutarları düzenleyebilirsin. Şablonu aya uygula; ay bitince “Bu ayın baremini kilitle” ile o ayın hesaplamasını sabitle.'},

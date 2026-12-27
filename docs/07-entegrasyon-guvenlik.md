@@ -40,12 +40,10 @@ Değerlendirme:
 - Yalnızca oturum açmış kullanıcı kendi `uid` verisine erişebilir.
 - Repo referansı için `firestore.rules` eklendi; Firebase Console'daki yayınlanmış kuralla aynı tutulmalıdır.
 
-### PIN
+### Profil şifresi
 
-- PIN düz metin saklanmaz; `salt + pin` SHA-256 özeti `localStorage` içinde cihaz bazlı tutulur (`htpin-local` / `htpin-<uid>`).
-- PIN Firestore'a yazılmaz.
-- `crypto.subtle` olmayan LAN HTTP bağlamında JS SHA-256 fallback kullanılır (Node crypto ile uyumlu test var).
-- Sınırlama: istemci tarafı 5 deneme / 30 sn bekleme; sunucu tarafı kilidi yok. Salt kriptografik rastgele değil (mevcut davranışla uyumlu). İleride PBKDF2/Argon2 + server-side policy değerlendirilebilir.
+- **Kaldırıldı (`v2026.12.27-r4`):** Profil doğrudan açılır; PIN ekranı, Ayarlar’daki şifre seçenekleri ve `src/services/pin.js` kaldırıldı. Eski cihazlardaki `htpin-*` anahtarları açılışta temizlenir.
+- Firebase Auth girişi (e-posta/Google) ve Firestore kullanıcı yalıtımı aynen devam eder.
 
 ### Veri bütünlüğü / migration
 
@@ -57,7 +55,6 @@ Değerlendirme:
 ## Manuel kontrol listesi (kullanıcı/cihazda yapılmalı)
 
 - [ ] Bulut giriş (e-posta/Google) ve çıkış
-- [ ] PIN oluşturma, yanlış PIN bekleme, şifremi unuttum, PIN değiştirme
 - [ ] Satış + / - / adet düzeltme / son satış silme
 - [ ] Hedef/ürün ekle-düzenle-sil (bağlı hedef silme koruması)
 - [ ] İzin günü/hafta günü ve tempo hesapları
