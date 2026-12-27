@@ -1,0 +1,281 @@
+{
+  "off": {
+    "dates": [],
+    "wd": [
+      3
+    ]
+  },
+  "targets": [
+    {
+      "name": "Flagship (S25 FE ve üstü)",
+      "id": "flag",
+      "goal": 122
+    },
+    {
+      "id": "high",
+      "goal": 38,
+      "name": "Flagship High (S26 serisi)",
+      "optional": true
+    },
+    {
+      "id": "ff8",
+      "goal": 14,
+      "name": "FF8"
+    },
+    {
+      "goal": 113,
+      "id": "a",
+      "name": "A Serisi"
+    },
+    {
+      "id": "tab",
+      "goal": 69,
+      "name": "Tablet"
+    },
+    {
+      "goal": 15,
+      "name": "Wearable",
+      "id": "wear"
+    },
+    {
+      "id": "acc",
+      "goal": 230,
+      "name": "Aksesuar"
+    }
+  ],
+  "products": [
+    {
+      "gate": "flag",
+      "name": "Foldable",
+      "extra": "ff8",
+      "sold": 9,
+      "id": "mxqa45394du2",
+      "rates": [
+        250,
+        350,
+        500
+      ]
+    },
+    {
+      "rates": [
+        200,
+        280,
+        400
+      ],
+      "gate": "flag",
+      "name": "Flagship High",
+      "sold": 53,
+      "id": "mxqa45391ef6",
+      "extra": "high"
+    },
+    {
+      "extra": "",
+      "gate": "flag",
+      "name": "Flagship Low",
+      "sold": 26,
+      "id": "mxqa4539yamu",
+      "rates": [
+        100,
+        140,
+        200
+      ]
+    },
+    {
+      "sold": 28,
+      "name": "Mass High",
+      "gate": "a",
+      "extra": "",
+      "rates": [
+        30,
+        40,
+        60
+      ],
+      "id": "mxqa4539qru6"
+    },
+    {
+      "sold": 38,
+      "name": "Mass Low",
+      "gate": "a",
+      "id": "mxqa45391hzj",
+      "extra": "",
+      "rates": [
+        20,
+        30,
+        40
+      ]
+    },
+    {
+      "rates": [
+        60,
+        75,
+        125
+      ],
+      "sold": 10,
+      "id": "mxqa4539kfce",
+      "extra": "",
+      "name": "Galaxy Tab S",
+      "gate": "tab"
+    },
+    {
+      "gate": "tab",
+      "name": "Galaxy Tab A",
+      "sold": 24,
+      "extra": "",
+      "rates": [
+        20,
+        30,
+        40
+      ],
+      "id": "mxqa4539lwoy"
+    },
+    {
+      "extra": "",
+      "id": "mxqa45396nbs",
+      "sold": 12,
+      "name": "Galaxy Watch",
+      "rates": [
+        100,
+        140,
+        200
+      ],
+      "gate": "wear"
+    },
+    {
+      "rates": [
+        100,
+        140,
+        200
+      ],
+      "id": "mxqa4539b7fs",
+      "extra": "",
+      "name": "Galaxy Buds",
+      "sold": 10,
+      "gate": "wear"
+    },
+    {
+      "extra": "",
+      "sold": 20,
+      "rates": [
+        20,
+        30,
+        50
+      ],
+      "id": "mxqa4539yyht",
+      "name": "Kılıf, Klavye, SmartTag2",
+      "gate": "acc"
+    },
+    {
+      "gate": "acc",
+      "name": "Diğer Aksesuar",
+      "rates": [
+        7.5,
+        12.5,
+        20
+      ],
+      "id": "mxqa4539a6lk",
+      "sold": 118,
+      "extra": ""
+    }
+  ],
+  "daily": {
+    "20": 1,
+    "21": 0,
+    "22": 43,
+    "23": 4,
+    "24": 21,
+    "25": 5,
+    "26": 56
+  },
+  "log": [
+    {
+      "p": "mxqa45391ef6",
+      "t": 1798306195985,
+      "n": 1
+    },
+    {
+      "n": 1,
+      "t": 1798306196190,
+      "p": "mxqa45391ef6"
+    },
+    {
+      "t": 1798306214862,
+      "n": 1,
+      "p": "mxqa45391ef6"
+    },
+    {
+      "t": 1798306216016,
+      "n": 1,
+      "p": "mxqa4539yamu"
+    },
+    {
+      "p": "mxqa45396nbs",
+      "n": 1,
+      "t": 1798311130116
+    },
+    {
+      "n": 1,
+      "t": 1798311130465,
+      "p": "mxqa45396nbs"
+    },
+    {
+      "p": "mxqa4539a6lk",
+      "t": 1798311146857,
+      "n": 1
+    },
+    {
+      "p": "mxqa4539a6lk",
+      "t": 1798311147013,
+      "n": 1
+    },
+    {
+      "p": "mxqa4539a6lk",
+      "n": 1,
+      "t": 1798311147140
+    },
+    {
+      "p": "mxqa4539a6lk",
+      "n": 1,
+      "t": 1798311147605
+    },
+    {
+      "p": "mxqa4539a6lk",
+      "n": 1,
+      "t": 1798311148114
+    },
+    {
+      "n": 1,
+      "t": 1798311148898,
+      "p": "mxqa4539a6lk"
+    },
+    {
+      "t": 1798311218850,
+      "n": 1,
+      "p": "mxqa4539yyht"
+    },
+    {
+      "p": "mxqa4539kfce",
+      "n": 1,
+      "t": 1798311281774
+    },
+    {
+      "p": "mxqa4539qru6",
+      "n": 1,
+      "t": 1798311324680
+    },
+    {
+      "p": "mxqa45391hzj",
+      "n": 1,
+      "t": 1798311328611
+    },
+    {
+      "n": 1,
+      "t": 1798311369572,
+      "p": "mxqa4539yamu"
+    },
+    {
+      "n": 1,
+      "t": 1798311369905,
+      "p": "mxqa4539yamu"
+    }
+  ]
+}
