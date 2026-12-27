@@ -68,6 +68,54 @@ let baremCfg = null, baremSel = null;
 let pin = '', firstPin = '', pinMsg = '', pinBusy = false, barSel = 5;
 const sim = {};
 
+const pinKey = () => 'htpin-' + (user?.uid || 'local');
+function lockProfile() { unlocked = false; pin = ''; firstPin = ''; pinMsg = ''; pinBusy = false; }
+
+async function openProfile() {
+  unlocked = true; tries = 0; waitUntil = 0; firstPin = ''; pin = ''; pinMsg = '';
+  if (!allMonths) {
+    try {
+      [allMonths, baremCfg] = await Promise.all([loadAllMonths(user?.uid), getBaremConfig(user?.uid)]);
+      baremSel = baremCfg?.activeId || baremCfg?.templates?.[0]?.id || null;
+    } catch (e) {
+      allMonths = allMonths || readAllLocalMonths();
+      try { baremCfg = baremCfg || await getBaremConfig(user?.uid); baremSel = baremCfg?.activeId; } catch {}
+      toast('Profil verileri tam yüklenemedi: ' + (e.code || e.message), true);
+    }
+  }
+  render();
+}
+
+async function pressKey(k) {
+  if (pinBusy || unlocked) return;
+  const saved = readPin(pinKey());
+  const limit = saved ? (saved.len || 12) : 4;
+  pinMsg = '';
+  if (k === '⌫') pin = pin.slice(0, -1);
+  else if (k !== '✓' && pin.length < limit) pin += k;
+  render();
+  const ready = saved ? (saved.len ? pin.length === saved.len : (k === '✓' && pin.length >= 4)) : pin.length === 4;
+  if (!ready) return;
+  pinBusy = true;
+  try {
+    if (saved) {
+      if (Date.now() < waitUntil) { pinMsg = 'Çok fazla deneme. 30 saniye bekle.'; }
+      else if (await hashPin(pin, saved.salt) !== saved.hash) {
+        if (++tries >= 5) { tries = 0; waitUntil = Date.now() + 30000; }
+        pinMsg = 'Şifre yanlış';
+      } else { await openProfile(); return; }
+    } else if (!firstPin) {
+      firstPin = pin; pinMsg = 'Şifreyi tekrar gir';
+    } else if (pin !== firstPin) {
+      firstPin = ''; pinMsg = 'Şifreler aynı değil, baştan gir';
+    } else {
+      const salt = String(Date.now()) + Math.random().toString(16).slice(2);
+      await savePin(pinKey(), {salt, hash: await hashPin(pin, salt), len: 4});
+      await openProfile(); return;
+    }
+  } finally { pin = ''; pinBusy = false; render(); }
+}
+
 async function load() {
   if (stop) { stop(); stop = null; }
   data = null; render();
