@@ -20,7 +20,7 @@ export const prevCloudMonth = async (uid, m) => {
   return k ? all[k] : null;
 };
 
-export const loadAllMonths = async uid => cloud ? getAllMonths(uid) : readAllLocalMonths();
+export const loadAllMonths = async uid => (cloud && !globalThis.__localMode) ? getAllMonths(uid) : readAllLocalMonths();
 export const backupMonths = loadAllMonths;
 export const restoreMonth = (uid, m, doc) => writeMonth(uid, m, doc);
 export { getBaremConfig, saveBaremConfig, appendAudit } from './baremStore.js';
