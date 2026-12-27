@@ -48,7 +48,7 @@ import { readUi, writeUi, readLocalMonth, writeLocalMonth, readAllLocalMonths } 
 import { readMonth, prevLocalMonth, prevCloudMonth, watchMonth, loadAllMonths, writeMonth, backupMonths, restoreMonth, getBaremConfig, saveBaremConfig } from './src/services/repository.js';
 import { onAuthChange, signIn, signUp, signInGoogle, sendReset, signOut, authError } from './src/services/auth.js';
 import { APP_VERSION, APP_BUILD } from './src/core/version.js';
-import { appView, loginView } from './src/views/screens.js';
+import { appView, loginView, logResults } from './src/views/screens.js';
 
 const app = document.getElementById('app');
 const splash = app.innerHTML;
@@ -56,6 +56,7 @@ let month = curMonth();
 
 // Cihaza özel tercihler (veritabanına yazılmaz)
 const ui = {ptab:'money', tut:0, ...readUi()};
+const logf = {q:'', product:'', range:'all', day:''};
 const saveUi = () => writeUi(ui);
 
 let data = null, tab = 'sales', stop = null, user = null;
@@ -142,7 +143,7 @@ function editCount(i) {
 
 const ctx = () => ({
   data, month, tab, ui, user, cloud, openD, freshKey, allMonths, barSel, sim,
-  baremCfg, baremSel
+  baremCfg, baremSel, logf
 });
 
 function render() {
@@ -342,6 +343,8 @@ app.addEventListener('click', e => {
     return render();
   }
   if (d.pt) { ui.ptab = d.pt; saveUi(); if (!allMonths) openProfile(); return render(); }
+  if (d.lrange) { logf.range = d.lrange; return render(); }
+  if (d.lclear) { logf.q = ''; logf.product = ''; logf.range = 'all'; logf.day = ''; return render(); }
   if (d.tut) {
     const step = Number(d.step || 0);
     if (d.tut === 'next') ui.tut = step + 1;
@@ -397,9 +400,18 @@ document.addEventListener('visibilitychange', () => {
   if (!restorePending && tab !== 'pro' && month !== curMonth()) { month = curMonth(); load(); }
 });
 
+app.addEventListener('input', e => {
+  if (e.target.id !== 'logq') return;
+  logf.q = e.target.value;
+  const box = document.getElementById('logresults');
+  if (box) box.innerHTML = logResults(ctx());
+});
+
 app.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (el.id === 'month') { if (el.value) { month = el.value; load(); } return; }
+  if (el.id === 'logproduct') { logf.product = el.value; return render(); }
+  if (el.id === 'logday') { logf.day = el.value; return render(); }
   if (!data) return;
   if (el.id === 'offdate') {
     if (!el.value) return;
