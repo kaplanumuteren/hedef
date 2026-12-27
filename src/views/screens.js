@@ -10,6 +10,7 @@ import { ICONS, iconFor, colorOf, colorStyle, section, when, monthName, emptyCar
 import { WD, NAMES } from '../core/constants.js';
 import { baremSettingsView } from './barems.js';
 import { tutorialView, shouldShowTutorial } from './tutorial.js';
+import { APP_VERSION, APP_BUILD } from '../core/version.js';
 
 const item = ([p, i]) => `<div class="item"><span>${esc(p.name)}</span><div class="step"><button class="pm" data-step="-1" data-i="${i}" aria-label="${esc(p.name)} azalt">−</button><button class="num${p.sold ? '' : ' zero'}" data-count="${i}" aria-label="${esc(p.name)} adedi düzelt">${p.sold}</button><button class="pm plus" data-step="1" data-i="${i}" aria-label="${esc(p.name)} ekle">+</button></div></div>`;
 
@@ -172,7 +173,8 @@ const accountSettings = ({ user, cloud }) => `<div class="card"><small>Hesap</sm
   <button class="alt" data-act="newpin">Profil şifresini değiştir</button>
   <button class="alt" data-tut="reset">Rehberi tekrar göster</button>
   ${cloud ? '<button class="alt" data-act="out">Çıkış yap</button>' : ''}
-  <small>Yedek, tüm aylarını ve barem şablonlarını tek dosya olarak indirir. Geri yükleme seçtiğin yedek dosyasındaki verileri bu hesaba/cihaza yazar.</small></div>`;
+  <small>Yedek, tüm aylarını ve barem şablonlarını tek dosya olarak indirir. Geri yükleme seçtiğin yedek dosyasındaki verileri bu hesaba/cihaza yazar.</small></div>
+  <div class="card"><small>Sürüm</small><div>v${esc(APP_VERSION)}</div><small>build ${esc(APP_BUILD)}</small></div>`;
 
 export function settings(ctx) {
   const { data, openD, baremCfg, baremSel } = ctx;

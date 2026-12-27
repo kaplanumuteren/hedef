@@ -12,14 +12,28 @@
 <main id="app"><div class="splash" id="splash" role="status" aria-label="Yükleniyor"><div class="logo"><i></i><i></i><i></i></div><b>Hedef Takip</b><div class="loader"></div></div></main>
 <script>
 // Ana kod çalışmaz veya takılırsa kullanıcıya nedenini söyle
+window.__appBooted = false;
+window.addEventListener('error', function (e) {
+  var a = document.getElementById('app');
+  if (!window.__appBooted && document.getElementById('splash')) {
+    a.innerHTML = '<div class="card"><b>Açılamadı</b><p>' + (e && e.message ? e.message : 'Bilinmeyen hata') + '</p><small>Siteyi https adresinden aç, interneti ve içerik engelleyicileri kontrol et, sonra yenile.</small></div>';
+  }
+});
+window.addEventListener('unhandledrejection', function (e) {
+  var a = document.getElementById('app');
+  if (!window.__appBooted && document.getElementById('splash')) {
+    var msg = (e && e.reason && (e.reason.message || e.reason.code)) || String(e && e.reason || 'Bilinmeyen hata');
+    a.innerHTML = '<div class="card"><b>Açılamadı</b><p>' + msg + '</p><small>Siteyi https adresinden aç, interneti ve içerik engelleyicileri kontrol et, sonra yenile.</small></div>';
+  }
+});
 setTimeout(function () {
   var a = document.getElementById('app');
-  if (document.getElementById('splash')) a.textContent = 'Açılamadı. Siteyi dosyadan değil https adresinden Safari ile aç, internetini ve içerik engelleyicileri kontrol et, sonra sayfayı yenile.';
-}, 10000);
+  if (!window.__appBooted && document.getElementById('splash')) a.innerHTML = '<div class="card"><b>Bağlantı yavaş veya engelleniyor</b><p>Uygulama başlatılamadı.</p><small>İnterneti ve içerik engelleyicileri (Firebase/Google) kontrol et, sonra tekrar dene. Sorun sürerse sayfayı yenile.</small><button onclick="location.reload()">Tekrar dene</button></div>';
+}, 15000);
 </script>
 <noscript>JavaScript kapalı.</noscript>
 <script type="module">
-import { num, curMonth, isMonthKey } from './src/core/utils.js';
+import { num, curMonth, isMonthKey, esc } from './src/core/utils.js';
 import { pace } from './src/core/calc.js';
 import { setSold, removeSale } from './src/sales/sales.js';
 import { addTarget, updateTarget, removeTarget, targetHasProducts } from './src/targets/targets.js';
@@ -28,10 +42,11 @@ import { namesOf, parseThreshold, auditEntry, applyTemplateToMonth, updateMonthT
 import { createTemplate, copyTemplate, deleteTemplate, renameTemplate, updateConfigTier, addConfigTier, removeConfigTier, moveTier } from './src/barems/actions.js';
 import { fresh } from './src/core/model.js';
 import { cloud, initFirebase } from './src/services/firebase.js';
-import { readUi, writeUi } from './src/services/storage.js';
+import { readUi, writeUi, readLocalMonth, writeLocalMonth } from './src/services/storage.js';
 import { readMonth, prevLocalMonth, prevCloudMonth, watchMonth, loadAllMonths, writeMonth, backupMonths, restoreMonth, getBaremConfig, saveBaremConfig } from './src/services/repository.js';
 import { onAuthChange, signIn, signUp, signInGoogle, sendReset, signOut, authError } from './src/services/auth.js';
 import { readPin, savePin, clearPin, hashPin } from './src/services/pin.js';
+import { APP_VERSION, APP_BUILD } from './src/core/version.js';
 import { appView, loginView } from './src/views/screens.js';
 
 const app = document.getElementById('app');
@@ -55,29 +70,45 @@ async function load() {
   if (stop) { stop(); stop = null; }
   data = null; render();
   const m = month;
-  if (!cloud) {
+  if (!cloud || window.__localMode) {
     let d = readMonth(m);
     if (!d) d = fresh(prevLocalMonth(m));
     data = d; render(); return;
   }
-  stop = watchMonth(user.uid, m, async snap => {
-    if (snap.exists()) {
-      if (snap.metadata.hasPendingWrites && data) return;
-      const next = snap.data();
-      if (JSON.stringify(next) !== JSON.stringify(data)) { data = next; render(); }
-    } else if (!snap.metadata.fromCache && !data) {
-      try {
-        const prev = await prevCloudMonth(user.uid, m);
-        if (m === month && !data) { data = fresh(prev); render(); }
-      } catch (e) { alert('Veri okunamadı: ' + e.code); }
-    }
-  }, e => alert('Veri okunamadı: ' + e.code));
+  try {
+    stop = watchMonth(user.uid, m, async snap => {
+      if (snap.exists()) {
+        if (snap.metadata.hasPendingWrites && data) return;
+        const next = snap.data();
+        if (JSON.stringify(next) !== JSON.stringify(data)) { data = next; render(); }
+      } else if (!snap.metadata.fromCache && !data) {
+        try {
+          const prev = await prevCloudMonth(user.uid, m);
+          if (m === month && !data) { data = fresh(prev); render(); }
+        } catch (e) {
+          const local = readMonth(m) || fresh(prevLocalMonth(m));
+          if (m === month && !data) { data = local; render(); toast('Bulut verisi okunamadı, yerel veri gösteriliyor: ' + (e.code || e.message), true); }
+        }
+      }
+    }, e => {
+      const local = readMonth(m) || fresh(prevLocalMonth(m));
+      if (m === month && !data) { data = local; render(); }
+      toast('Bulut bağlantısı yok, yerel veri gösteriliyor: ' + (e.code || e.message), true);
+    });
+  } catch (e) {
+    const local = readMonth(m) || fresh(prevLocalMonth(m));
+    data = local; render();
+    toast('Bulut bağlantısı yok, yerel veri gösteriliyor: ' + (e.code || e.message), true);
+  }
 }
 
 function save() {
   if (allMonths) allMonths[month] = data;
-  Promise.resolve(writeMonth(user?.uid, month, data))
-    .catch(e => alert('Kaydedilemedi: ' + e.code));
+  if (window.__localMode || !cloud) writeLocalMonth(month, data);
+  else Promise.resolve(writeMonth(user?.uid, month, data)).catch(e => {
+    writeLocalMonth(month, data);
+    toast('Buluta kaydedilemedi, bu cihazda kaydedildi: ' + (e.code || e.message), true);
+  });
   render();
 }
 
@@ -100,7 +131,8 @@ const ctx = () => ({
 });
 
 function render() {
-  if (cloud && !user) return;
+  if (cloud && !window.__localMode && !user) return;
+  window.__appBooted = true;
   if (!data) { app.innerHTML = splash; return; }
   const chipScroll = [...app.querySelectorAll('.chips')].map(c => c.scrollLeft);
   app.innerHTML = appView(ctx());
@@ -407,6 +439,7 @@ app.addEventListener('change', e => {
 });
 
 function loginScreen() {
+  window.__appBooted = true;
   app.innerHTML = loginView();
   const f = document.getElementById('f'), msg = document.getElementById('msg');
   const fail = e => msg.textContent = authError(e);
@@ -422,17 +455,37 @@ function loginScreen() {
   };
 }
 
-if (!cloud) load();
-else {
+const timeout = (p, ms, msg) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(msg)), ms))]);
+
+async function start() {
+  const showBootError = (msg) => {
+    window.__appBooted = true;
+    const safe = String(msg || 'Bilinmeyen hata').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    app.innerHTML = `<div class="card"><b>Bağlantı kurulamadı</b><p>${safe}</p><small>İnternetini ve içerik engelleyicileri (Google/Firebase) kontrol et. Bulut açılamazsa bu cihazdaki yerel verilerle devam edebilirsin.</small><div class="row" style="margin-top:12px"><button onclick="location.reload()">Tekrar dene</button><button class="alt" id="localmode">Bu cihazda aç</button></div></div>`;
+    document.getElementById('localmode')?.addEventListener('click', () => {
+      window.__localMode = true;
+      user = null; lockProfile(); allMonths = null; tab = 'sales'; month = curMonth(); load();
+    });
+  };
+
+  if (!cloud || window.__localMode) { window.__appBooted = true; load(); return; }
   try {
-    await initFirebase();
+    await timeout(initFirebase(), 10000, 'Firebase yüklenemedi. İnternet bağlantını veya içerik engelleyiciyi (Google/Firebase) kontrol et.');
+    const authWait = setTimeout(() => {
+      if (!window.__appBooted && !window.__localMode) showBootError('Oturum bilgisi alınamadı. İnternet bağlantını veya içerik engelleyiciyi kontrol et.');
+    }, 8000);
     onAuthChange(u => {
+      clearTimeout(authWait);
       user = u; lockProfile(); allMonths = null; tab = 'sales'; month = curMonth();
       if (u) load();
       else { if (stop) { stop(); stop = null; } data = null; loginScreen(); }
     });
-  } catch { app.textContent = 'Bağlantı kurulamadı. İnterneti ve Firebase ayarlarını kontrol et.'; }
+  } catch (e) {
+    showBootError(e && (e.message || e.code));
+  }
 }
+
+start();
 </script>
 </body>
 </html>

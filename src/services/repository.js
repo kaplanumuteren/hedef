@@ -5,7 +5,7 @@ import { getAllMonths, setMonth, onMonth } from './firestore.js';
 
 export const readMonth = m => readLocalMonth(m);
 export const writeMonth = (uid, m, data) =>
-  cloud ? setMonth(uid, m, data) : writeLocalMonth(m, data);
+  (cloud && !globalThis.__localMode) ? setMonth(uid, m, data) : writeLocalMonth(m, data);
 
 export const watchMonth = (uid, m, next, err) => onMonth(uid, m, next, err);
 
