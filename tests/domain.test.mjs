@@ -6,6 +6,7 @@ import { setSold, removeSale, salesList, unitsTotal, bump } from '../src/sales/s
 import { optional, hidden, addTarget, updateTarget, removeTarget, targetHasProducts, targetGroups, mainTargets, optionalTargets } from '../src/targets/targets.js';
 import { addProduct, updateProduct, removeProduct, productsByGate, orphanProducts } from '../src/products/products.js';
 import { earn, earnTotal, tPrim } from '../src/earnings/earnings.js';
+import { appView, historyView, logResults } from '../src/views/screens.js';
 
 const clone = () => JSON.parse(readFileSync(new URL('./fixtures/2026-12.json', import.meta.url), 'utf8'));
 const M = '2026-12';
@@ -93,4 +94,27 @@ test('kazanç motoru referans vektörle tutarlı', () => {
   assert.equal(earn(d, foldable), 2250);
   const ff8 = d.targets.find(t => t.id === 'ff8');
   assert.equal(tPrim(d, ff8, 0, 10), 0); // extra katkısı prim üretmez
+});
+
+
+test('Kayıtlar sekmesi ve filtreleri (ürün, gün, metin)', () => {
+  const d = clone();
+  const ctx = (logf) => ({data: d, month: M, tab: 'log', ui: {tutorialDone: true}, logf});
+  const all = logResults(ctx({q:'', product:'', range:'all', day:''}));
+  assert.match(all, /18 kayıt · 18 adet/);
+  assert.match(historyView(ctx({})), /id="logq"/);
+  assert.match(appView(ctx({})), /data-tab="log"/);
+
+  const pid = d.log.at(-1).p;
+  const byProduct = logResults(ctx({q:'', product: pid, range:'all', day:''}));
+  assert.ok(!byProduct.includes('18 kayıt'));
+  assert.match(byProduct, /Filtreyi temizle/);
+
+  const byDay = logResults(ctx({q:'', product:'', range:'day', day:'2026-12-26'}));
+  assert.match(byDay, /18 kayıt · 18 adet/);
+  assert.match(logResults(ctx({q:'', product:'', range:'day', day:'2026-12-01'})), /Bu filtreye uygun satış yok/);
+
+  // Türkçe büyük/küçük harf duyarsız arama
+  assert.match(logResults(ctx({q:'FLAGSHIP LOW', product:'', range:'all', day:''})), /Flagship Low/);
+  assert.match(logResults(ctx({q:'olmayan ürün', product:'', range:'all', day:''})), /Bu filtreye uygun satış yok/);
 });

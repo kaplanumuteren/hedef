@@ -17,15 +17,63 @@ const item = ([p, i]) => `<div class="item"><span>${esc(p.name)}</span><div clas
 export function salesView(ctx) {
   const { data, openD, freshKey } = ctx;
   if (!data.products.length) return emptyCard();
-  let h = targetGroups(data).filter(g => g.list.length).map(g => {
+  return targetGroups(data).filter(g => g.list.length).map(g => {
     const sum = g.list.reduce((s, [p]) => s + p.sold, 0);
     return section(openD, freshKey, g.id, esc(g.name), iconFor(g.name), sum ? `<span class="badge">${sum}</span>` : '', () => g.list.map(item).join(''), colorOf(data, g.id));
   }).join('');
+}
+
+const dayKey = ts => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const inRange = (ts, range, day, month) => {
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (range === 'today') return sameDay(d, now);
+  if (range === 'yesterday') { const y = new Date(now); y.setDate(now.getDate() - 1); return sameDay(d, y); }
+  if (range === 'week') { const from = new Date(now); from.setHours(0,0,0,0); from.setDate(from.getDate() - 6); return d >= from && d <= now; }
+  if (range === 'day') return day ? dayKey(ts) === day : true;
+  if (range === 'month') return month ? dayKey(ts).slice(0, 7) === month : true;
+  return true;
+};
+
+export function logResults(ctx) {
+  const { data, month, logf } = ctx;
+  const f = logf || {q:'', product:'', range:'all', day:''};
   const sales = salesList(data);
-  h += section(openD, freshKey, 'log', 'Son satışlar', ICONS.clock, sales.length ? `<span class="when">${when(sales[0].e.t)}</span>` : '',
-    () => sales.map(({ e, k, p }) => `<div class="item sale"><span>${esc(p.name)}${e.n > 1 ? ` ×${e.n}` : ''}</span><small>${when(e.t)}</small><button class="del" data-dels="${k}" aria-label="Sil">✕</button></div>`).join('') || '<div class="item"><small>Henüz giriş yok.</small></div>',
-    ['#5f5b6e', '#c9c5d8'], ' last');
-  return h;
+  const q = (f.q || '').trim().toLowerCase();
+  const filtered = sales.filter(({ e, p }) => {
+    if (f.product && p.id !== f.product) return false;
+    if (!inRange(e.t, f.range || 'all', f.day, month)) return false;
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const total = filtered.reduce((s, x) => s + (x.e.n || 0), 0);
+  const rows = filtered.map(({ e, k, p }) => `<div class="item sale"><span>${esc(p.name)}${e.n > 1 ? ` ×${e.n}` : ''}</span><small>${when(e.t)}</small><button class="del" data-dels="${k}" aria-label="Sil">✕</button></div>`).join('');
+  const hasFilter = !!(f.q || f.product || (f.range && f.range !== 'all') || f.day);
+  return `<div class="row" style="justify-content:space-between;gap:8px"><small>${filtered.length} kayıt · ${total} adet</small>${hasFilter ? '<button class="alt" data-lclear="1">Filtreyi temizle</button>' : ''}</div>
+    <div class="card stack" style="gap:0;padding:0;overflow:hidden;margin:0">
+      ${rows || '<div class="item"><small>Bu filtreye uygun satış yok.</small></div>'}
+    </div>`;
+}
+
+export function historyView(ctx) {
+  const { data, logf } = ctx;
+  const f = logf || {q:'', product:'', range:'all', day:''};
+  const productOpts = ['<option value="">Tüm ürünler</option>', ...data.products.map(p => `<option value="${esc(p.id)}" ${f.product === p.id ? 'selected' : ''}>${esc(p.name)}</option>`)].join('');
+  const ranges = [['all','Tümü'],['today','Bugün'],['yesterday','Dün'],['week','Son 7 gün'],['day','Gün seç']];
+  return `<header><h1>Kayıtlar</h1>${avatar}</header>
+    <div class="card stack">
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input id="logq" placeholder="Ürün ara" value="${esc(f.q || '')}" style="flex:1;min-width:140px">
+        <select id="logproduct" style="flex:1;min-width:160px">${productOpts}</select>
+      </div>
+      <div class="chips wrap">${ranges.map(([v,l]) => chip(`data-lrange="${v}"`, l, (f.range || 'all') === v)).join('')}</div>
+      ${(f.range || 'all') === 'day' ? `<input type="date" id="logday" value="${esc(f.day || '')}">` : ''}
+    </div>
+    <div id="logresults">${logResults(ctx)}</div>`;
 }
 
 function targetCard(ctx, t, P) {
@@ -197,9 +245,10 @@ export function appView(ctx) {
   let h = ctx.cloud ? '' : '<div class="warn"><b>Deneme modu:</b> veriler yalnızca bu cihazda.</div>';
   if (shouldShowTutorial(ctx.ui)) h += tutorialView(ctx.ui?.tut || 0);
   if (tab === 'sales') h += '<h1>Satış</h1>' + salesView(ctx);
+  if (tab === 'log') h += historyView(ctx);
   if (tab === 'ana') h += analysis(ctx);
   if (tab === 'pro') h += profile(ctx);
-  h += `<nav>${[['sales', 'Satış'], ['ana', 'Analiz']].map(([k, n]) => `<button class="${tab === k || (k === 'ana' && tab === 'pro') ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
+  h += `<nav>${[['sales', 'Satış'], ['log', 'Kayıtlar'], ['ana', 'Analiz']].map(([k, n]) => `<button class="${tab === k || (k === 'ana' && tab === 'pro') ? '' : 'alt'}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
   return h;
 }
 

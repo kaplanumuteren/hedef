@@ -55,7 +55,7 @@ Değerlendirme:
 ## Manuel kontrol listesi (kullanıcı/cihazda yapılmalı)
 
 - [ ] Bulut giriş (e-posta/Google) ve çıkış
-- [ ] Satış + / - / adet düzeltme / son satış silme
+- [ ] Satış + / - / adet düzeltme; Kayıtlar sekmesinde ürün/gün/arama filtresi ve kayıt silme
 - [ ] Hedef/ürün ekle-düzenle-sil (bağlı hedef silme koruması)
 - [ ] İzin günü/hafta günü ve tempo hesapları
 - [ ] Baremler: şablon oluştur/çoğalt/uygula, kademe düzenle, ay kilitle, yeni ay devralma
