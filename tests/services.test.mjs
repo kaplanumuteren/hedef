@@ -34,3 +34,23 @@ test('fresh önceki ayı devralır, satışları ve izin tarihlerini sıfırlar'
   assert.equal(d.log, undefined);
   assert.deepEqual(fresh(null), defaults());
 });
+
+test('savePin / readPin / clearPin doğru anahtarda ve doğrulanabilir özet üretir', async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: k => store.has(k) ? store.get(k) : null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k)
+  };
+  const { readPin, savePin, clearPin } = await import('../src/services/pin.js');
+  await savePin('uid-1', '1234');
+  const saved = readPin('uid-1');
+  assert.ok(saved && saved.salt && saved.hash);
+  assert.equal(saved.len, 4);
+  assert.equal(await hashPin('1234', saved.salt), saved.hash);
+  assert.equal(await hashPin('9999', saved.salt) === saved.hash, false);
+  assert.ok(store.has('htpin-uid-1'));
+  clearPin('uid-1');
+  assert.equal(readPin('uid-1'), null);
+  delete globalThis.localStorage;
+});

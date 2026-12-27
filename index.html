@@ -68,7 +68,7 @@ let baremCfg = null, baremSel = null;
 let pin = '', firstPin = '', pinMsg = '', pinBusy = false, barSel = 5;
 const sim = {};
 
-const pinKey = () => 'htpin-' + (user?.uid || 'local');
+const pinUid = () => user?.uid || 'local';
 function lockProfile() { unlocked = false; pin = ''; firstPin = ''; pinMsg = ''; pinBusy = false; }
 
 async function openProfile() {
@@ -88,7 +88,7 @@ async function openProfile() {
 
 async function pressKey(k) {
   if (pinBusy || unlocked) return;
-  const saved = readPin(pinKey());
+  const saved = readPin(pinUid());
   const limit = saved ? (saved.len || 12) : 4;
   pinMsg = '';
   if (k === '⌫') pin = pin.slice(0, -1);
@@ -109,8 +109,7 @@ async function pressKey(k) {
     } else if (pin !== firstPin) {
       firstPin = ''; pinMsg = 'Şifreler aynı değil, baştan gir';
     } else {
-      const salt = String(Date.now()) + Math.random().toString(16).slice(2);
-      await savePin(pinKey(), {salt, hash: await hashPin(pin, salt), len: 4});
+      await savePin(pinUid(), pin);
       await openProfile(); return;
     }
   } finally { pin = ''; pinBusy = false; render(); }
@@ -177,7 +176,7 @@ function editCount(i) {
 
 const ctx = () => ({
   data, month, tab, ui, user, cloud, openD, freshKey, allMonths, barSel, sim,
-  unlocked, pin, pinMsg, hasSaved: !!readPin(pinKey()), baremCfg, baremSel
+  unlocked, pin, pinMsg, hasSaved: !!readPin(pinUid()), baremCfg, baremSel
 });
 
 function render() {
@@ -355,7 +354,7 @@ app.addEventListener('click', e => {
   if (d.act === 'out') return signOut();
   if (d.act === 'forgot') {
     if (!confirm(cloud ? 'Çıkış yapılacak. Hesabınla tekrar giriş yapınca yeni profil şifresi belirleyeceksin.' : 'Profil şifresi silinsin mi?')) return;
-    clearPin(pinKey());
+    clearPin(pinUid());
     lockProfile();
     return cloud ? signOut() : render();
   }
@@ -391,7 +390,7 @@ app.addEventListener('click', e => {
     if (d.tut === 'reset') { ui.tutorialDone = false; ui.tut = 0; }
     saveUi(); return render();
   }
-  if (d.act === 'newpin') { clearPin(pinKey()); lockProfile(); return render(); }
+  if (d.act === 'newpin') { clearPin(pinUid()); lockProfile(); return render(); }
   if (d.step) {
     if (setSold(data, Number(d.i), (data.products[d.i]?.sold || 0) + Number(d.step), month)) save();
     return;
