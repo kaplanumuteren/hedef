@@ -31,18 +31,22 @@ async function initialConfig(uid) {
 }
 
 export async function getBaremConfig(uid) {
-  let cfg = cloud ? await getBaremDoc(uid) : local.get(KEY);
+  let cfg = null;
+  try { cfg = (cloud && !globalThis.__localMode) ? await getBaremDoc(uid) : local.get(KEY); }
+  catch { cfg = local.get(KEY); }
   if (!cfg || !Array.isArray(cfg.templates) || !cfg.templates.length) {
     cfg = await initialConfig(uid);
-    await saveBaremConfig(uid, cfg);
+    try { await saveBaremConfig(uid, cfg); } catch { local.set(KEY, cfg); }
   }
   cfg.schemaVersion = 2;
   cfg.audit = Array.isArray(cfg.audit) ? cfg.audit : [];
   return cfg;
 }
 
-export const saveBaremConfig = (uid, cfg) =>
-  cloud ? setBaremDoc(uid, cfg) : local.set(KEY, cfg);
+export const saveBaremConfig = (uid, cfg) => {
+  if (cloud && !globalThis.__localMode) return setBaremDoc(uid, cfg).catch(() => local.set(KEY, cfg));
+  return local.set(KEY, cfg);
+};
 
 export const setLocalBaremConfig = cfg => local.set(KEY, cfg);
 
